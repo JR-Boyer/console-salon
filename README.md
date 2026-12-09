@@ -15,7 +15,7 @@ Tout tourne dans le navigateur, sans serveur : les jeux importés restent sur l'
 3. Connecter la manette : Réglages → Bluetooth (Xbox : bouton d'appairage ; DualSense : PS + Create maintenus).
 
 ## Utilisation
-- **Importer des jeux** : ouvrir une console, puis « Importer des jeux » (app Fichiers, iCloud Drive, clé USB-C).
+- **Importer des jeux** : ouvrir une console, puis « Importer des jeux » (app Fichiers : iCloud Drive, OneDrive, « Sur mon iPad »…).
 - **Manette dans les menus** : A / ✕ choisir, B / ○ retour, X / □ options, Y / △ favori.
 - **En jeu** : maintenir **View + Menu** (Xbox) ou **Create + Options** (PS5) pendant 1 s pour sauvegarder et revenir au menu.
 - **BIOS** (PlayStation, Saturn) : facultatif, bouton « BIOS » dans la console concernée.
