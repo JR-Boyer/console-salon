@@ -110,6 +110,29 @@ function installBiosLoader(blob, fileName) {
 }
 
 const $ = (s) => document.querySelector(s);
+
+// ---------- Son ----------
+// Safari n'autorise le son qu'à la suite d'un toucher d'écran. Or l'émulateur crée son lecteur de son
+// une dizaine de secondes après le toucher sur « Jouer » : Safari le laisse alors bloqué, et l'émulateur,
+// qui attend que le son avance, se fige. On garde la liste des lecteurs de son pour les débloquer à chaque toucher.
+const AUDIO = new Set();
+for (const name of ["AudioContext", "webkitAudioContext"]) {
+  const Orig = window[name];
+  if (typeof Orig !== "function" || Orig.__wrapped) continue;
+  const Wrapped = class extends Orig {
+    constructor(...args) {
+      super(...args);
+      AUDIO.add(this);
+    }
+  };
+  Wrapped.__wrapped = true;
+  window[name] = Wrapped;
+}
+const audioBlocked = () => [...AUDIO].some((c) => c.state !== "running" && c.state !== "closed");
+function unlockAudio() {
+  for (const c of AUDIO) if (c.state !== "running" && c.state !== "closed") c.resume().catch(() => {});
+}
+for (const ev of ["touchend", "pointerup", "click", "keydown"]) document.addEventListener(ev, unlockAudio, true);
 const escapeText = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
 const params = new URLSearchParams(location.search);
@@ -291,6 +314,7 @@ async function showTechInfo(emu) {
   try { f2 = emu.gameManager.getFrameNum(); } catch (e) {}
   emu.togglePlaying();
   lines.push(`Images par seconde : ${f2 - f1} (compteur ${f2}) · relances automatiques : ${kicks}`);
+  lines.push(`Son : ${[...AUDIO].map((c) => c.state).join(", ") || "aucun lecteur"}`);
   lines.push(`Fichier de démarrage : ${emu.fileName}`);
   const plan = current.plan;
   if (plan && plan.skipped) lines.push(`Mode mémoire réduite : ${plan.skipped} pistes de musique non chargées`);
@@ -395,6 +419,36 @@ async function ensureIsolation() {
 let kicks = 0;
 function startWatchdog(emu) {
   let last = -1;
+  // Son bloqué : on demande un toucher d'écran (la manette ne suffit pas pour Safari)
+  const tap = document.createElement("div");
+  tap.id = "tap-to-play";
+  tap.hidden = true;
+  tap.innerHTML = "<div>👆<br>Touchez l'écran<br><small>pour lancer le jeu et le son</small></div>";
+  tap.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:3000;display:flex;align-items:center;justify-content:center;" +
+    "background:rgba(0,0,0,.55);color:#fff;font:700 34px/1.3 system-ui,sans-serif;text-align:center;";
+  tap.style.display = "none";
+  document.body.appendChild(tap);
+  const release = () => {
+    unlockAudio();
+    tap.hidden = true;
+    tap.style.display = "none";
+    if (emu.started && !emu.paused) {
+      emu.togglePlaying(true);
+      emu.togglePlaying(true);
+    }
+  };
+  tap.addEventListener("touchend", (e) => { e.preventDefault(); release(); });
+  tap.addEventListener("click", release);
+  setInterval(() => {
+    const blocked = audioBlocked() && !menuOpen && !window.__overlayOpen && !document.hidden;
+    if (blocked && tap.hidden) {
+      tap.hidden = false;
+      tap.style.display = "flex";
+    } else if (!blocked && !tap.hidden) {
+      tap.hidden = true;
+      tap.style.display = "none";
+    }
+  }, 500);
   setInterval(() => {
     if (emu.paused || menuOpen || window.__overlayOpen || document.hidden) {
       last = -1;
