@@ -115,18 +115,57 @@ const $ = (s) => document.querySelector(s);
 // Safari n'autorise le son qu'à la suite d'un toucher d'écran. Or l'émulateur crée son lecteur de son
 // une dizaine de secondes après le toucher sur « Jouer » : Safari le laisse alors bloqué, et l'émulateur,
 // qui attend que le son avance, se fige. On garde la liste des lecteurs de son pour les débloquer à chaque toucher.
+// Parade : au premier toucher (« Jouer »), on prépare un lecteur de son autorisé, que l'on donne ensuite à l'émulateur.
 const AUDIO = new Set();
+const OrigAudio = window.AudioContext || window.webkitAudioContext;
+let primedAudio = null;
+function primeAudio() {
+  if (primedAudio || !OrigAudio) return;
+  try {
+    primedAudio = new OrigAudio();
+    primedAudio.resume().catch(() => {});
+    // un son vide, joué pendant le toucher, finit de convaincre Safari
+    const b = primedAudio.createBuffer(1, 1, 22050);
+    const src = primedAudio.createBufferSource();
+    src.buffer = b;
+    src.connect(primedAudio.destination);
+    src.start(0);
+    AUDIO.add(primedAudio);
+  } catch (e) {
+    primedAudio = null;
+  }
+}
 for (const name of ["AudioContext", "webkitAudioContext"]) {
   const Orig = window[name];
   if (typeof Orig !== "function" || Orig.__wrapped) continue;
   const Wrapped = class extends Orig {
     constructor(...args) {
+      if (primedAudio && !primedAudio.__given && !(args[0] && args[0].sampleRate && args[0].sampleRate !== primedAudio.sampleRate)) {
+        primedAudio.__given = true;
+        return primedAudio;
+      }
       super(...args);
       AUDIO.add(this);
     }
   };
   Wrapped.__wrapped = true;
   window[name] = Wrapped;
+}
+for (const ev of ["touchend", "pointerup", "click", "keydown"]) document.addEventListener(ev, primeAudio, true);
+
+// L'émulateur ne doit pas attendre le son : sinon, son bloqué = jeu figé. (réglage RetroArch audio_sync)
+function installNoAudioWait() {
+  whenEmulatorReady(() => {
+    if (typeof window.EJS_GameManager !== "function") return false;
+    const orig = window.EJS_GameManager.prototype.getRetroArchCfg;
+    if (orig.__patched) return true;
+    const patched = function () {
+      return orig.call(this) + "audio_sync = false\n";
+    };
+    patched.__patched = true;
+    window.EJS_GameManager.prototype.getRetroArchCfg = patched;
+    return true;
+  });
 }
 const audioBlocked = () => [...AUDIO].some((c) => c.state !== "running" && c.state !== "closed");
 function unlockAudio() {
@@ -423,9 +462,9 @@ function startWatchdog(emu) {
   const tap = document.createElement("div");
   tap.id = "tap-to-play";
   tap.hidden = true;
-  tap.innerHTML = "<div>👆<br>Touchez l'écran<br><small>pour lancer le jeu et le son</small></div>";
-  tap.style.cssText = "position:fixed;top:0;right:0;bottom:0;left:0;z-index:3000;display:flex;align-items:center;justify-content:center;" +
-    "background:rgba(0,0,0,.55);color:#fff;font:700 34px/1.3 system-ui,sans-serif;text-align:center;";
+  tap.innerHTML = "🔇 Touchez l'écran pour activer le son";
+  tap.style.cssText = "position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3000;" +
+    "display:flex;padding:12px 22px;border-radius:999px;background:rgba(20,22,30,.85);color:#fff;font:600 18px system-ui,sans-serif;";
   tap.style.display = "none";
   document.body.appendChild(tap);
   const release = () => {
@@ -520,6 +559,7 @@ async function main() {
   }
   const bios = system.bios ? await db.getBios(system.id) : null;
   if (bios) installBiosLoader(bios.blob, system.bios.file);
+  installNoAudioWait();
 
   game.lastPlayed = Date.now();
   db.updateGame(game);
