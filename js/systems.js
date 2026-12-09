@@ -9,32 +9,32 @@ export const SYSTEMS = [
   {
     id: "nes", name: "NES", maker: "Nintendo", year: 1985, color: "#c8102e",
     core: "fceumm", tv: true,
-    ext: [".nes", ".zip"],
+    ext: [".nes", ".fds", ".unf", ".unif"],
     demos: [{ path: "homebrew/nes/full-game-nesdoug.nes", file: "Full Game (nesdoug).nes" }],
     thumbs: "Nintendo - Nintendo Entertainment System",
   },
   {
     id: "sms", name: "Master System", maker: "Sega", year: 1986, color: "#1f4fa3",
     core: "smsplus", tv: true,
-    ext: [".sms", ".zip"],
+    ext: [".sms", ".gg", ".sg"],
     thumbs: "Sega - Master System - Mark III",
   },
   {
     id: "md", name: "Mega Drive", maker: "Sega", year: 1990, color: "#222222",
     core: "genesis_plus_gx", tv: true,
-    ext: [".md", ".gen", ".smd", ".bin", ".zip"],
+    ext: [".md", ".gen", ".smd", ".bin", ".68k"],
     thumbs: "Sega - Mega Drive - Genesis",
   },
   {
     id: "snes", name: "Super Nintendo", maker: "Nintendo", year: 1992, color: "#6b4fa0",
     core: "snes9x", tv: true,
-    ext: [".sfc", ".smc", ".zip"],
+    ext: [".sfc", ".smc", ".swc", ".fig", ".bs"],
     thumbs: "Nintendo - Super Nintendo Entertainment System",
   },
   {
     id: "gb", name: "Game Boy / Color", maker: "Nintendo", year: 1989, color: "#8b9a3c",
     core: "gambatte", tv: true,
-    ext: [".gb", ".gbc", ".zip"],
+    ext: [".gb", ".gbc", ".dmg"],
     demos: [{ path: "homebrew/gb/ucity.gbc", file: "uCity (homebrew).gbc" }],
     thumbs: "Nintendo - Game Boy",
     thumbsAlt: "Nintendo - Game Boy Color",
@@ -42,28 +42,32 @@ export const SYSTEMS = [
   {
     id: "gba", name: "Game Boy Advance", maker: "Nintendo", year: 2001, color: "#3d3d9e",
     core: "mgba", tv: true,
-    ext: [".gba", ".zip"],
+    ext: [".gba"],
     demos: [{ path: "homebrew/gba/ucity-advance.gba", file: "uCity Advance (homebrew).gba" }],
     thumbs: "Nintendo - Game Boy Advance",
   },
   {
     id: "psx", name: "PlayStation", maker: "Sony", year: 1995, color: "#5a6170",
     core: "pcsx_rearmed", tv: false,
-    ext: [".chd", ".pbp", ".cue", ".bin", ".iso", ".img", ".zip", ".7z"],
+    ext: [".pbp", ".cue", ".bin", ".img", ".m3u", ".ccd", ".mdf", ".toc", ".cbn"],
+    unsupported: {
+      ".chd": "le format .chd n'est pas lu par l'émulateur PlayStation : utilisez un .pbp, ou un .zip contenant le .cue et ses .bin",
+      ".iso": "le format .iso n'est pas lu par l'émulateur PlayStation : utilisez un .pbp, ou un .zip contenant le .cue et ses .bin",
+    },
     thumbs: "Sony - PlayStation",
     bios: { file: "scph5501.bin", label: "BIOS PS1 (scph5501.bin, facultatif)" },
-    tip: "Préférez un seul fichier par jeu : .chd ou .pbp, ou un .zip contenant le .cue et ses .bin.",
+    tip: "Un seul fichier par jeu : un .pbp, ou un .zip / .7z contenant le .cue et tous ses .bin. Les .chd et .iso ne sont pas lus.",
   },
   {
     id: "n64", name: "Nintendo 64", maker: "Nintendo", year: 1997, color: "#0a8a3a",
     core: "mupen64plus_next", tv: false,
-    ext: [".z64", ".n64", ".v64", ".zip"],
+    ext: [".z64", ".n64", ".v64", ".u1", ".ndd"],
     thumbs: "Nintendo - Nintendo 64",
   },
   {
     id: "saturn", name: "Saturn", maker: "Sega", year: 1995, color: "#2b2b5e",
     core: "yabause", tv: false,
-    ext: [".chd", ".cue", ".bin", ".iso", ".zip", ".7z"],
+    ext: [".chd", ".cue", ".iso", ".ccd", ".mds", ".m3u"],
     thumbs: "Sega - Saturn",
     bios: { file: "saturn_bios.bin", label: "BIOS Saturn (saturn_bios.bin, facultatif)" },
     tip: "La Saturn est lourde pour un iPad : certains jeux peuvent ralentir.",
@@ -71,11 +75,15 @@ export const SYSTEMS = [
   {
     id: "psp", name: "PSP", maker: "Sony", year: 2005, color: "#111111",
     core: "ppsspp", tv: false, threads: true,
-    ext: [".iso", ".cso", ".zip"],
+    ext: [".iso", ".cso", ".pbp", ".elf"],
     thumbs: "Sony - PlayStation Portable",
     tip: "La PSP est très lourde dans un navigateur. Si un jeu rame, l'app PPSSPP de l'App Store fera mieux.",
   },
 ];
+
+// Archives acceptées pour toutes les consoles : l'émulateur les décompresse lui-même.
+export const ARCHIVES = [".zip", ".7z", ".rar"];
+for (const s of SYSTEMS) s.ext = s.ext.concat(ARCHIVES);
 
 export const byId = Object.fromEntries(SYSTEMS.map((s) => [s.id, s]));
 

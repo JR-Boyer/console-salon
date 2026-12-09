@@ -91,6 +91,8 @@ function gameCard(game) {
   return b;
 }
 
+$("#toast").addEventListener("click", () => ($("#toast").hidden = true));
+
 // ---------- Écrans ----------
 async function showHome(focusId) {
   state.screen = "home";
@@ -166,26 +168,37 @@ $("#file-games").addEventListener("change", async (e) => {
   let ok = 0;
   const refused = [];
   const added = [];
+  const reasons = [];
+  let lonelyCue = false;
   for (const f of files) {
     const ext = (f.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
+    if (s.unsupported && s.unsupported[ext]) {
+      reasons.push(`${f.name} : ${s.unsupported[ext]}`);
+      continue;
+    }
     if (!s.ext.includes(ext)) {
       refused.push(f.name);
       continue;
     }
+    if (ext === ".cue") lonelyCue = true;
     try {
       added.push((await db.addGame(s.id, f)).id);
       ok++;
     } catch (err) {
       console.error(err);
-      refused.push(f.name);
+      const full = err && (err.name === "QuotaExceededError" || /quota/i.test(err.message || ""));
+      reasons.push(`${f.name} : ${full ? "plus assez de place sur l'iPad pour ce jeu" : "erreur d'enregistrement (" + (err && err.message || err) + ")"}`);
     }
   }
   db.askPersistence();
   await showSystem(s.id, added[0]);
   highlightNew(added);
   let msg = ok ? `${ok} jeu${ok > 1 ? "x" : ""} ajouté${ok > 1 ? "s" : ""}.` : "Aucun jeu ajouté.";
-  if (refused.length) msg += ` Ignoré${refused.length > 1 ? "s" : ""} : ${refused.slice(0, 3).join(", ")}${refused.length > 3 ? "…" : ""} (formats acceptés : ${s.ext.join(" ")})`;
-  toast(msg, refused.length ? 8000 : 4000, ok === 0);
+  if (refused.length) msg += `\nFormat non reconnu : ${refused.slice(0, 3).join(", ")}${refused.length > 3 ? "…" : ""}\nFormats acceptés : ${s.ext.join(" ")}`;
+  if (reasons.length) msg += "\n" + reasons.slice(0, 3).join("\n");
+  if (lonelyCue) msg += "\nAttention : un .cue a besoin de ses .bin. Mettez-les ensemble dans un .zip et importez le .zip.";
+  const problem = refused.length || reasons.length || lonelyCue;
+  toast(msg, problem ? 12000 : 4000, ok === 0);
 });
 
 // Met en évidence les jeux qui viennent d'être ajoutés et les fait apparaître à l'écran.

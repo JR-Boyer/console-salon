@@ -133,7 +133,7 @@ kbd {
   position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); z-index: 2000;
   -webkit-transform: translateX(-50%); transform: translateX(-50%);
   background: #fff; color: #111; padding: 16px 26px; border-radius: 14px; font-size: 18px; font-weight: 600;
-  line-height: 1.35; text-align: center; max-width: min(720px, 90vw); box-shadow: 0 12px 50px rgba(0, 0, 0, 0.6);
+  line-height: 1.35; text-align: center; max-width: min(720px, 90vw); white-space: pre-line; box-shadow: 0 12px 50px rgba(0, 0, 0, 0.6);
 }
 .toast.error { background: #ffe1e5; color: #6b0011; }
 /* Jeu tout juste ajouté */
