@@ -68,7 +68,8 @@ async function storeParts(id, entries, extract, onProgress) {
     let blob = await extract(entries[i]);
     const key = partKey(id, i);
     await tx(["files"], "readwrite", (t) => t.objectStore("files").put(blob, key));
-    parts.push({ path: entries[i].path, key, size: blob.size });
+    if (blob.size !== entries[i].size) throw new Error("taille inattendue : " + entries[i].path);
+    parts.push({ path: entries[i].path, key, size: blob.size, crc: entries[i].crc });
     blob = null;
     if (onProgress) onProgress(i + 1, entries.length);
   }

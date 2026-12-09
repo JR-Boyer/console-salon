@@ -10,6 +10,24 @@ async function view(blob, start, end) {
   return new DataView(await blob.slice(start, end).arrayBuffer());
 }
 
+const CHUNK = 16 * 1024 * 1024;
+
+// CRC-32 (celui des zips), pour vérifier qu'un fichier relu est intact.
+let TABLE = null;
+export function crc32(bytes, crc = 0) {
+  if (!TABLE) {
+    TABLE = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      TABLE[n] = c >>> 0;
+    }
+  }
+  crc = ~crc;
+  for (let i = 0; i < bytes.length; i++) crc = TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return ~crc >>> 0;
+}
+
 export function canUnzip() {
   return typeof DecompressionStream === "function";
 }
@@ -36,6 +54,7 @@ export async function listZip(file) {
     if (u32(cd, p) !== 0x02014b50) return null;
     const flags = u16(cd, p + 8);
     const method = u16(cd, p + 10);
+    const crc = u32(cd, p + 16);
     const csize = u32(cd, p + 20);
     const size = u32(cd, p + 24);
     const nameLen = u16(cd, p + 28);
@@ -48,7 +67,7 @@ export async function listZip(file) {
     if (flags & 1) return null; // chiffré
     if (method !== 0 && method !== 8) return null;
     if (csize === 0xffffffff || size === 0xffffffff || offset === 0xffffffff) return null;
-    entries.push({ name: name.replace(/^\/+/, ""), method, csize, size, offset });
+    entries.push({ name: name.replace(/^\/+/, ""), method, crc, csize, size, offset });
   }
   return entries;
 }
@@ -59,7 +78,13 @@ export async function extractEntry(file, e) {
   if (u32(head, 0) !== 0x04034b50) throw new Error("zip abîmé");
   const start = e.offset + 30 + u16(head, 26) + u16(head, 28);
   const data = file.slice(start, start + e.csize);
-  if (e.method === 0) return data;
+  // Entrée non compressée : on recopie les octets par morceaux. Safari enregistre mal un simple « morceau »
+  // de fichier (slice) dans sa base de données, surtout quand le fichier d'origine est ensuite effacé.
+  if (e.method === 0) {
+    const chunks = [];
+    for (let pos = 0; pos < e.csize; pos += CHUNK) chunks.push(await data.slice(pos, Math.min(pos + CHUNK, e.csize)).arrayBuffer());
+    return new Blob(chunks);
+  }
   const stream = data.stream().pipeThrough(new DecompressionStream("deflate-raw"));
   const blob = await new Response(stream).blob();
   if (blob.size !== e.size) throw new Error("taille inattendue après décompression");

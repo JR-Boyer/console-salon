@@ -73,7 +73,8 @@ function injectStyle() {
   .cs-btn{justify-content:center}.cs-btn.accent{background:#3d8bff;color:#fff}.cs-btn.danger{background:transparent;border-color:#e0485a;color:#ff8b98}
   .cs-row:focus,.cs-btn:focus{outline:4px solid #ffd23f;outline-offset:2px}
   .cs-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-  .cs-actions .cs-btn{margin:0}.cs-note{color:#9aa1b2;font-size:13px;margin-top:10px}`;
+  .cs-actions .cs-btn{margin:0}.cs-note{color:#9aa1b2;font-size:13px;margin-top:10px}
+  .cs-sub{white-space:pre-wrap;word-break:break-word}.cs-box.wide{width:min(900px,96vw)}.cs-box.wide .cs-sub{font:13px/1.35 ui-monospace,Menlo,monospace;color:#c9cede}`;
   document.head.appendChild(css);
 }
 
@@ -250,7 +251,7 @@ export function openMenu(title, items, subtitle = "") {
   return new Promise((resolve) => {
     const root = document.createElement("div");
     root.className = "cs-overlay";
-    root.innerHTML = `<div class="cs-box" role="dialog" aria-modal="true"><h2>${escapeHtml(title)}</h2>
+    root.innerHTML = `<div class="cs-box${subtitle.length > 200 ? " wide" : ""}" role="dialog" aria-modal="true"><h2>${escapeHtml(title)}</h2>
       ${subtitle ? `<p class="cs-sub">${escapeHtml(subtitle)}</p>` : ""}<div class="cs-list"></div></div>`;
     const list = root.querySelector(".cs-list");
     items.forEach((it, i) => {

@@ -7,10 +7,10 @@ const extOf = (name) => (name.match(/\.[^./]+$/) || [""])[0].toLowerCase();
 // Fichiers sans intérêt pour l'émulateur, souvent glissés dans les zips
 const JUNK = new Set([".txt", ".nfo", ".diz", ".url", ".htm", ".html", ".jpg", ".jpeg", ".png", ".gif", ".pdf", ".md5", ".sfv", ".dat"]);
 
-// Importe un fichier choisi par l'utilisateur. Un .zip est ouvert tout de suite et ses fichiers rangés séparément :
+// Importe un fichier choisi par l'utilisateur. Un gros .zip (jeu sur CD) est ouvert tout de suite et ses fichiers rangés séparément :
 // au lancement, l'émulateur les reçoit sans décompression ni copie en mémoire (indispensable pour les jeux sur CD).
 export async function importFile(system, file, onProgress) {
-  if (extOf(file.name) === ".zip" && canUnzip()) {
+  if (extOf(file.name) === ".zip" && file.size >= BIG && canUnzip()) {
     const entries = await usableEntries(file, system);
     if (entries) return db.addGameParts(system.id, file, entries, (e) => extractEntry(file, e), onProgress);
   }
@@ -33,7 +33,7 @@ async function usableEntries(file, system) {
 
 // Jeux importés avant ce mécanisme : convertit le zip stocké en fichiers séparés.
 export async function convertStoredZip(game, system, onProgress) {
-  if (game.parts || extOf(game.fileName) !== ".zip" || !canUnzip()) return null;
+  if (game.parts || extOf(game.fileName) !== ".zip" || game.size < BIG || !canUnzip()) return null;
   const file = await db.getFile(game.id);
   if (!file) return null;
   const entries = await usableEntries(file, system);
@@ -60,16 +60,20 @@ export function chooseBoot(paths, system) {
   return paths.find((p) => playable.includes(extOf(p))) || null;
 }
 
+export const BIG = 128 * 1024 * 1024;
+
 // Fichiers à fournir à l'émulateur pour ce jeu : [{ path, key }] et le fichier de démarrage.
 // Renvoie null pour un jeu en archive que l'émulateur doit ouvrir lui-même (.7z, .rar, zip non lisible ici).
 export function filesForGame(game, system) {
   // Même nettoyage du nom que l'émulateur, pour retrouver les sauvegardes existantes.
   const clean = (n) => n.replace(/[#<$+%>!`&*'|{}/\\?"=@:^\r\n]/gi, "").trim();
   if (game.parts) {
-    const files = game.parts.map((p) => ({ path: p.path, key: p.key }));
-    return { files, boot: chooseBoot(files.map((f) => f.path), system) };
+    const files = game.parts.map((p) => ({ path: p.path, key: p.key, size: p.size, crc: p.crc }));
+    return { files, total: game.size, boot: chooseBoot(files.map((f) => f.path), system) };
   }
   if (ARCHIVES.includes(extOf(game.fileName))) return null;
+  // Jeu d'un seul fichier de taille raisonnable : chargement habituel d'EmulatorJS (celui de la version 10).
+  if (game.size < BIG) return null;
   const path = clean(game.fileName) || "game" + extOf(game.fileName);
-  return { files: [{ path, key: game.id }], boot: path };
+  return { files: [{ path, key: game.id, size: game.size }], total: game.size, boot: path };
 }

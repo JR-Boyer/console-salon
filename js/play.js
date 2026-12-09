@@ -1,7 +1,8 @@
 import { byId, isSamsungTV } from "./systems.js";
 import * as db from "./db.js";
 import { applyToEmulator, openControlsDialog, openMenu } from "./controls.js";
-import { filesForGame, convertStoredZip } from "./gamefiles.js";
+import { filesForGame, convertStoredZip, BIG } from "./gamefiles.js";
+import { crc32 } from "./unzip.js";
 
 // Remplace le chargement du jeu d'EmulatorJS : chaque fichier est lu depuis l'iPad et confié
 // directement à l'émulateur (« canOwn » : sans copie), au lieu de charger une archive entière,
@@ -18,14 +19,24 @@ function installDirectLoader(plan) {
           emu.textElem.innerText = plan.files.length > 1 ? `Chargement du jeu… ${i + 1} / ${plan.files.length}` : "Chargement du jeu…";
           const blob = await db.getFile(f.key);
           if (!blob) throw new Error("fichier manquant : " + f.path);
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          console.log(`Fichier ${f.path} : ${bytes.length} octets` + (f.size ? ` (attendu ${f.size})` : ""));
+          if (f.size && bytes.length !== f.size) throw new Error("taille incorrecte : " + f.path);
+          // Vérification d'intégrité (jeux importés depuis la version 12 ; ignorée pour les très gros fichiers)
+          if (typeof f.crc === "number" && bytes.length < 400 * 1024 * 1024) {
+            const c = crc32(bytes);
+            if (c !== f.crc) throw new Error(`contenu abîmé : ${f.path} (crc ${c.toString(16)} au lieu de ${f.crc.toString(16)})`);
+          }
           const dir = f.path.split("/").slice(0, -1).join("/");
           if (dir) FS.mkdirTree("/" + dir);
-          FS.writeFile("/" + f.path, new Uint8Array(await blob.arrayBuffer()), { canOwn: true });
+          // Sans copie seulement pour les gros jeux (CD) : c'est là que la mémoire manque.
+          FS.writeFile("/" + f.path, bytes, { canOwn: plan.total >= BIG });
         }
         emu.fileName = plan.boot;
+        console.log("Démarrage sur " + plan.boot);
       })().catch((e) => {
         console.error(e);
-        emu.startGameError("Fichier du jeu introuvable ou illisible : réimportez-le.");
+        showMessage("Fichier du jeu abîmé ou introuvable.<br>Supprimez ce jeu puis réimportez-le.<br><small>" + escapeText(e.message) + "</small>");
         return new Promise(() => {}); // on n'essaie pas de démarrer
       });
     };
@@ -37,6 +48,23 @@ function installDirectLoader(plan) {
 }
 
 const $ = (s) => document.querySelector(s);
+const escapeText = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+// Journal des derniers messages (émulateur, erreurs), affiché dans « Infos techniques » du menu pause.
+const LOG = [];
+for (const level of ["log", "info", "warn", "error"]) {
+  const orig = console[level].bind(console);
+  console[level] = (...args) => {
+    try {
+      const line = args.map((a) => (a instanceof Error ? a.message : typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ");
+      if (!/GL Driver|GPU stall|Download Game Core|core option|^[\w-]+ \S+$/.test(line)) LOG.push(`${level === "log" || level === "info" ? "" : level.toUpperCase() + " "}${line}`.slice(0, 200));
+      if (LOG.length > 60) LOG.shift();
+    } catch (e) {}
+    orig(...args);
+  };
+}
+window.addEventListener("error", (e) => LOG.push("ERREUR " + (e.message || e)));
+window.addEventListener("unhandledrejection", (e) => LOG.push("ERREUR " + ((e.reason && e.reason.message) || e.reason)));
 const params = new URLSearchParams(location.search);
 const id = params.get("id");
 
@@ -112,6 +140,7 @@ async function openPauseMenu() {
       { label: "💾 Sauvegarder la partie", action: "save" },
       { label: "📂 Charger la partie sauvegardée", action: "load" },
       { label: "🎮 Configurer les touches", action: "controls" },
+      { label: "🔧 Infos techniques", action: "info" },
       { label: "⏏ Quitter le jeu", action: "quit", danger: true },
     ], current.game.name);
     if (choice === "quit") {
@@ -137,6 +166,7 @@ async function openPauseMenu() {
         flashHint("Aucune partie sauvegardée pour ce jeu.", 3500);
       }
     }
+    if (choice === "info") await showTechInfo(emu);
     if (choice === "controls") {
       const saved = await openControlsDialog({ game: current.game, systemName: current.system.name });
       if (saved) {
@@ -148,6 +178,40 @@ async function openPauseMenu() {
     menuOpen = false;
     if (!wasPaused && emu.paused) emu.togglePlaying();
   }
+}
+
+async function showTechInfo(emu) {
+  const fmt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + " Mo" : Math.round(n / 1e3) + " Ko");
+  const lines = [];
+  lines.push(`Version ${(await import("./version.js")).VERSION} · cœur ${current.system.core} · ${navigator.userAgent.match(/OS [\d_]+/) || ""}`);
+  lines.push(`Démarré : ${emu.started ? "oui" : "non"} · en pause : ${emu.paused ? "oui" : "non"} · BIOS : ${emu.config.biosUrl ? "oui" : "non"}`);
+  let f1 = 0;
+  try { f1 = emu.gameManager.getFrameNum(); } catch (e) {}
+  if (!emu.paused) emu.togglePlaying();
+  emu.togglePlaying(); // relance 1 s pour mesurer
+  await new Promise((r) => setTimeout(r, 1000));
+  let f2 = 0;
+  try { f2 = emu.gameManager.getFrameNum(); } catch (e) {}
+  emu.togglePlaying();
+  lines.push(`Images par seconde : ${f2 - f1} (compteur ${f2})`);
+  lines.push(`Fichier de démarrage : ${emu.fileName}`);
+  try {
+    const FS = emu.gameManager.FS;
+    for (const name of FS.readdir("/")) {
+      if (name === "." || name === ".." ) continue;
+      try {
+        const st = FS.stat("/" + name);
+        if (!FS.isDir(st.mode)) lines.push(`  · ${name} — ${fmt(st.size)}`);
+      } catch (e) {}
+    }
+  } catch (e) {
+    lines.push("Fichiers : illisibles (" + e.message + ")");
+  }
+  if (current.game.parts) lines.push(`Fichiers importés : ${current.game.parts.length}, ${fmt(current.game.size)} au total`);
+  else lines.push(`Importé tel quel : ${current.game.fileName} (${fmt(current.game.size)})`);
+  lines.push("— Derniers messages —");
+  lines.push(...LOG.slice(-18));
+  await openMenu("Infos techniques", [{ label: "Fermer", action: "close" }], "Prenez une photo de cet écran.\n\n" + lines.join("\n"));
 }
 
 // Surveille la manette : A pour démarrer, View + Menu pour le menu de pause,
@@ -244,7 +308,7 @@ async function main() {
 
   // Jeu en .zip importé avant la version 11 : on range ses fichiers séparément (une seule fois),
   // puis on recharge la page pour démarrer avec une mémoire propre.
-  if (!game.parts && /\.zip$/i.test(game.fileName)) {
+  if (!game.parts && /\.zip$/i.test(game.fileName) && game.size >= BIG) {
     showMessage("Préparation du jeu (une seule fois)…", false);
     try {
       const done = await convertStoredZip(game, system, (n, total) =>
