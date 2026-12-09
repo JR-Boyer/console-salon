@@ -353,7 +353,7 @@ function play(game) {
     return;
   }
   sessionStorage.setItem("returnTo", JSON.stringify({ system: game.system, game: game.id, screen: state.screen }));
-  location.href = `play.html?id=${encodeURIComponent(game.id)}`;
+  location.href = `jeu.html?id=${encodeURIComponent(game.id)}`;
 }
 
 // ---------- Manette ----------
