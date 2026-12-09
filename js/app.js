@@ -2,6 +2,7 @@ import { SYSTEMS, byId, visibleSystems, isSamsungTV, coverUrls } from "./systems
 import * as db from "./db.js";
 import * as nav from "./gamepad-nav.js";
 import { openControlsDialog, hasCustom } from "./controls.js";
+import { VERSION } from "./version.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = { screen: "home", system: null, dialog: null, padKind: null };
@@ -46,7 +47,8 @@ function renderHints() {
   const hints = [[g.ok, "Choisir"]];
   if (state.screen === "system" || state.dialog) hints.push([g.back, "Retour"]);
   if (state.screen === "system" && !state.dialog) hints.push([g.action, "Options"], [g.fav, "Favori"]);
-  $("#hints").innerHTML = hints.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("");
+  $("#hints").innerHTML = `<span class="version">Version ${VERSION}</span>` +
+    hints.map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join("");
 }
 
 // ---------- Jaquettes ----------
@@ -377,7 +379,22 @@ nav.onGamepadChange((pad) => {
 
 // ---------- Démarrage ----------
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Service worker :", e));
+  // Quand une nouvelle version de l'app vient d'être installée, on recharge une fois pour l'utiliser.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    toast("Mise à jour installée, rechargement…", 1500);
+    setTimeout(() => location.reload(), 800);
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" })
+    .then((reg) => {
+      reg.update().catch(() => {});
+      // L'app reste souvent ouverte longtemps sur l'iPad : on vérifie aussi en revenant dessus.
+      document.addEventListener("visibilitychange", () => !document.hidden && reg.update().catch(() => {}));
+    })
+    .catch((e) => console.warn("Service worker :", e));
 }
 applyTvMode();
 nav.start();

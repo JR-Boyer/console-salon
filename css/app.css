@@ -109,6 +109,7 @@ main { padding: 0 28px; }
   background: linear-gradient(transparent, var(--bg) 40%); color: var(--muted); font-size: 14px;
 }
 .hints span { display: inline-flex; align-items: center; gap: 8px; }
+.hints .version { margin-right: auto; opacity: 0.6; }
 kbd {
   display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px;
   border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px/1 inherit;
