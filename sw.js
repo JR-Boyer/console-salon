@@ -2,10 +2,10 @@
 // 1. Garde une copie des fichiers du site pour fonctionner sans Internet après la première visite.
 // 2. Ajoute les en-têtes COOP/COEP à la page de jeu : nécessaires à la PSP (SharedArrayBuffer),
 //    car GitHub Pages ne permet pas de les configurer.
-const CACHE = "console-salon-v4";
+const CACHE = "console-salon-v5";
 const SHELL = [
   "./", "index.html", "play.html", "css/app.css", "manifest.webmanifest",
-  "js/app.js", "js/play.js", "js/db.js", "js/systems.js", "js/gamepad-nav.js",
+  "js/app.js", "js/play.js", "js/db.js", "js/systems.js", "js/gamepad-nav.js", "js/controls.js",
   "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png",
   "homebrew/nes/full-game-nesdoug.nes", "homebrew/gb/ucity.gbc", "homebrew/gba/ucity-advance.gba",
 ];

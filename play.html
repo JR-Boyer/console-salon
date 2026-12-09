@@ -20,12 +20,17 @@
       background: rgba(0,0,0,.75); padding: 10px 18px; border-radius: 999px; font-size: 15px; pointer-events: none;
       transition: opacity .4s; }
     #exit-hint.hide { opacity: 0; }
+    #pause-btn { position: fixed; z-index: 1000; top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left));
+      width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 20px; opacity: .55; }
+    #pause-btn[hidden] { display: none; }
+    body.tv #pause-btn { display: none; }
   </style>
 </head>
 <body>
   <div id="game"></div>
   <div id="msg" hidden></div>
   <div id="exit-hint" class="hide"></div>
+  <button id="pause-btn" hidden aria-label="Menu pause">☰</button>
   <script type="module" src="js/play.js"></script>
 </body>
 </html>

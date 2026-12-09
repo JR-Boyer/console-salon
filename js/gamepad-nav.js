@@ -38,7 +38,7 @@ export function padKind(pad) {
 }
 
 function fire(action) {
-  if (document.hidden) return;
+  if (document.hidden || window.__overlayOpen) return;
   handler(action);
 }
 
@@ -56,7 +56,12 @@ function readPad(pad) {
 }
 
 let lastPadId = null;
+let overlayWasOpen = false;
 function loop(now) {
+  // Pendant une fenêtre superposée (et à l'image où elle se ferme), les boutons enfoncés
+  // sont notés comme « tenus » sans rien déclencher : l'appui qui ferme la fenêtre ne doit pas agir derrière.
+  const overlay = !!window.__overlayOpen || overlayWasOpen;
+  overlayWasOpen = !!window.__overlayOpen;
   const pad = connectedPad();
   const id = pad ? pad.id : null;
   if (id !== lastPadId) {
@@ -68,8 +73,8 @@ function loop(now) {
     const h = held.get(action);
     if (!h) {
       held.set(action, { since: now, last: now });
-      fire(action);
-    } else if (["up", "down", "left", "right"].includes(action) && now - h.since > REPEAT_DELAY && now - h.last > REPEAT_RATE) {
+      if (!overlay) fire(action);
+    } else if (!overlay && ["up", "down", "left", "right"].includes(action) && now - h.since > REPEAT_DELAY && now - h.last > REPEAT_RATE) {
       h.last = now;
       fire(action);
     }

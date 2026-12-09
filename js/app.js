@@ -1,6 +1,7 @@
 import { SYSTEMS, byId, visibleSystems, isSamsungTV, coverUrls } from "./systems.js";
 import * as db from "./db.js";
 import * as nav from "./gamepad-nav.js";
+import { openControlsDialog, hasCustom } from "./controls.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = { screen: "home", system: null, dialog: null, padKind: null };
@@ -253,13 +254,22 @@ let dialogGame = null;
 function openGameDialog(game) {
   dialogGame = game;
   $("#dlg-game-title").textContent = game.name;
-  $("#dlg-game-info").textContent = `${byId[game.system].name} · ${game.fileName} · ${fmtSize(game.size)}`;
+  $("#dlg-game-info").textContent = `${byId[game.system].name} · ${game.fileName} · ${fmtSize(game.size)}` +
+    (hasCustom(game) ? " · touches personnalisées" : "");
   $("#dlg-game [data-act=fav]").textContent = game.fav ? "☆ Retirer des favoris" : "★ Ajouter aux favoris";
   openDialog("#dlg-game");
 }
 $("#dlg-game [data-act=play]").addEventListener("click", () => {
   closeDialog();
   play(dialogGame);
+});
+$("#dlg-game [data-act=controls]").addEventListener("click", async () => {
+  const g = dialogGame;
+  closeDialog();
+  const saved = await openControlsDialog({ game: g, systemName: byId[g.system].name });
+  if (saved) toast("Touches enregistrées.");
+  const back = document.querySelector(`[data-id="${CSS.escape(g.id)}"]`);
+  back && back.focus();
 });
 $("#dlg-game [data-act=fav]").addEventListener("click", async () => {
   closeDialog();

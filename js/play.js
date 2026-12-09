@@ -1,5 +1,6 @@
 import { byId, isSamsungTV } from "./systems.js";
 import * as db from "./db.js";
+import { applyToEmulator, openControlsDialog, openMenu } from "./controls.js";
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -55,16 +56,76 @@ const STICK_AS_DPAD = new Set(["nes", "sms", "md", "snes", "gb", "gba", "saturn"
 // Index EmulatorJS des directions : 4 haut, 5 bas, 6 gauche, 7 droite.
 const DIRS = [[4, (x, y) => y < -0.5], [5, (x, y) => y > 0.5], [6, (x, y) => x < -0.5], [7, (x, y) => x > 0.5]];
 
-// Surveille la manette : A pour démarrer, View + Menu maintenus 1 s pour quitter,
+// ---------- Menu de pause ----------
+let current = null; // { game, system }
+let menuOpen = false;
+
+function stateName(emu) {
+  return emu.getBaseFileName() + ".state";
+}
+
+async function openPauseMenu() {
+  const emu = window.EJS_emulator;
+  if (menuOpen || !emu || !emu.started || !current) return;
+  menuOpen = true;
+  const wasPaused = emu.paused;
+  if (!wasPaused) emu.togglePlaying();
+  // Relâche toutes les touches du joueur 1, pour qu'aucune ne reste « bloquée » pendant la pause.
+  for (let i = 0; i < 16; i++) emu.gameManager.simulateInput(0, i, 0);
+  try {
+    const choice = await openMenu("Pause", [
+      { label: "▶ Reprendre", action: "resume" },
+      { label: "💾 Sauvegarder la partie", action: "save" },
+      { label: "📂 Charger la partie sauvegardée", action: "load" },
+      { label: "🎮 Configurer les touches", action: "controls" },
+      { label: "⏏ Quitter le jeu", action: "quit", danger: true },
+    ], current.game.name);
+    if (choice === "quit") {
+      flashHint("Sauvegarde et retour au menu…");
+      exitGame();
+      return;
+    }
+    if (choice === "save") {
+      try {
+        await emu.storage.states.put(stateName(emu), emu.gameManager.getState());
+        flashHint("Partie sauvegardée ✓", 2500);
+      } catch (e) {
+        console.error(e);
+        flashHint("La sauvegarde a échoué.", 3500);
+      }
+    }
+    if (choice === "load") {
+      const st = await emu.storage.states.get(stateName(emu));
+      if (st) {
+        emu.gameManager.loadState(st);
+        flashHint("Partie chargée ✓", 2500);
+      } else {
+        flashHint("Aucune partie sauvegardée pour ce jeu.", 3500);
+      }
+    }
+    if (choice === "controls") {
+      const saved = await openControlsDialog({ game: current.game, systemName: current.system.name });
+      if (saved) {
+        applyToEmulator(emu, current.game);
+        flashHint("Touches enregistrées ✓", 2500);
+      }
+    }
+  } finally {
+    menuOpen = false;
+    if (!wasPaused && emu.paused) emu.togglePlaying();
+  }
+}
+
+// Surveille la manette : A pour démarrer, View + Menu pour le menu de pause,
 // attribution au joueur 1, stick gauche = croix directionnelle.
 function watchPad(systemId) {
-  let comboSince = 0;
+  let comboPrev = false;
   let prevA = false;
   const stickState = { 4: false, 5: false, 6: false, 7: false };
   const tick = (now) => {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = [...pads].find((p) => p && p.connected);
-    if (pad) {
+    if (pad && !window.__overlayOpen) {
       const pressed = (i) => pad.buttons[i] && pad.buttons[i].pressed;
       const emu = window.EJS_emulator;
       // Bouton A / Croix : lance la partie si l'écran « Démarrer » est affiché.
@@ -101,19 +162,9 @@ function watchPad(systemId) {
         }
       }
 
-      if (pressed(8) && pressed(9)) {
-        if (!comboSince) {
-          comboSince = now;
-          flashHint("Continuez à maintenir pour quitter…", 1200);
-        } else if (now - comboSince > 1000) {
-          comboSince = Infinity;
-          flashHint("Sauvegarde et retour au menu…");
-          exitGame();
-          return;
-        }
-      } else {
-        comboSince = 0;
-      }
+      const combo = pressed(8) && pressed(9);
+      if (combo && !comboPrev) openPauseMenu();
+      comboPrev = combo;
     }
     requestAnimationFrame(tick);
   };
@@ -140,6 +191,8 @@ async function main() {
   const game = await db.getGame(id);
   if (!game) return showMessage("Ce jeu n'est plus dans la bibliothèque.");
   const system = byId[game.system];
+  current = { game, system };
+  document.body.classList.toggle("tv", tvMode());
   document.title = `${game.name} – Console Salon`;
 
   if (isSamsungTV() && !system.tv) return showMessage(`La ${system.name} est réservée à l'iPad.`);
@@ -204,12 +257,16 @@ async function main() {
     clearInterval(wait);
     emu.on("exit", () => setTimeout(goBack, 900));
     emu.on("start", () => {
+      applyToEmulator(emu, game);
+      setTimeout(() => applyToEmulator(emu, game), 300);
+      $("#pause-btn").hidden = false;
       const k = padKind();
       const combo = k === "ps" ? "Create + Options" : "View + Menu";
-      flashHint(k ? `Pour revenir au menu : maintenez ${combo}` : "Pour revenir au menu : bouton « Quitter » de la barre du bas");
+      flashHint(k ? `Menu pause (sauvegarder, touches, quitter) : ${combo}` : "Menu pause : bouton ☰ en haut à gauche");
     });
   }, 100);
 
+  $("#pause-btn").onclick = openPauseMenu;
   watchPad(system.id);
 }
 

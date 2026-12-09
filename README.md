@@ -17,7 +17,11 @@ Tout tourne dans le navigateur, sans serveur : les jeux importés restent sur l'
 ## Utilisation
 - **Importer des jeux** : ouvrir une console, puis « Importer des jeux » (app Fichiers : iCloud Drive, OneDrive, « Sur mon iPad »…).
 - **Manette dans les menus** : A / ✕ choisir, B / ○ retour, X / □ options, Y / △ favori.
-- **En jeu** : maintenir **View + Menu** (Xbox) ou **Create + Options** (PS5) pendant 1 s pour sauvegarder et revenir au menu.
+- **Menu pause en jeu** : appuyer ensemble sur **View + Menu** (Xbox) ou **Create + Options** (PS5), ou toucher ☰ en haut à gauche.
+  On y trouve : Reprendre, Sauvegarder la partie, Charger la partie, Configurer les touches, Quitter le jeu.
+- **Configurer les touches** : depuis le menu pause, ou dans la bibliothèque (X / □ sur un jeu → « Configurer les touches »).
+  Réglage enregistré pour ce jeu seulement, ou pour toute la console.
+- **Stick gauche** : sert de croix directionnelle sur les consoles sans joystick (tout sauf N64 et PSP).
 - **BIOS** (PlayStation, Saturn) : facultatif, bouton « BIOS » dans la console concernée.
 - **Afficher sur la TV** : bouton dans l'app, qui explique la recopie AirPlay vers la Samsung ; activer ensuite le **Mode TV**.
 
