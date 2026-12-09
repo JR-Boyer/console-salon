@@ -74,7 +74,7 @@ function injectStyle() {
   .cs-row:focus,.cs-btn:focus{outline:4px solid #ffd23f;outline-offset:2px}
   .cs-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .cs-actions .cs-btn{margin:0}.cs-note{color:#9aa1b2;font-size:13px;margin-top:10px}
-  .cs-sub{white-space:pre-wrap;word-break:break-word}.cs-box.wide{width:min(900px,96vw)}.cs-box.wide .cs-sub{font:13px/1.35 ui-monospace,Menlo,monospace;color:#c9cede}`;
+  .cs-sub{white-space:pre-wrap;word-break:break-word}.cs-box.wide{width:min(900px,96vw);max-height:94vh;overflow:auto}.cs-box.wide .cs-sub{font:13px/1.35 ui-monospace,Menlo,monospace;color:#c9cede}`;
   document.head.appendChild(css);
 }
 

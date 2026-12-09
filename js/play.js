@@ -219,6 +219,28 @@ function biosStatus(emu) {
   }
 }
 
+// Vérifie un CD : fichiers cités par le .cue présents, et données PlayStation lisibles au début de la piste 1.
+function checkDisc(FS, boot) {
+  if (!/\.cue$/i.test(boot || "")) return [];
+  const out = [];
+  const cue = FS.readFile("/" + boot, { encoding: "utf8" });
+  const refs = [...cue.matchAll(/FILE\s+"([^"]+)"/gi)].map((m) => m[1]);
+  const missing = refs.filter((r) => !FS.analyzePath("/" + r).exists);
+  const mode = (cue.match(/TRACK\s+0?1\s+(\S+)/i) || [])[1] || "?";
+  out.push(`CD : ${refs.length} fichiers cités dans le .cue, ${missing.length} introuvable(s) · piste 1 : ${mode}`);
+  for (const m of missing.slice(0, 3)) out.push(`  ✗ manque : ${m}`);
+  if (refs[0] && !missing.includes(refs[0])) {
+    const st = FS.open("/" + refs[0], "r");
+    const buf = new Uint8Array(40000);
+    FS.read(st, buf, 0, buf.length, 0);
+    FS.close(st);
+    const text = String.fromCharCode(...buf.subarray(16 * 2352, 16 * 2352 + 64));
+    const sync = buf[0] === 0 && buf[1] === 0xff && buf[11] === 0;
+    out.push(`Piste 1 : ${text.includes("CD001") ? "données PlayStation OK" : "données NON reconnues"} · en-tête ${sync ? "OK" : "absent"}`);
+  }
+  return out;
+}
+
 async function showTechInfo(emu) {
   const fmt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + " Mo" : Math.round(n / 1e3) + " Ko");
   const lines = [];
@@ -234,22 +256,24 @@ async function showTechInfo(emu) {
   emu.togglePlaying();
   lines.push(`Images par seconde : ${f2 - f1} (compteur ${f2})`);
   lines.push(`Fichier de démarrage : ${emu.fileName}`);
+  const FS = emu.gameManager.FS;
   try {
-    const FS = emu.gameManager.FS;
-    for (const name of FS.readdir("/")) {
-      if (name === "." || name === ".." ) continue;
-      try {
-        const st = FS.stat("/" + name);
-        if (!FS.isDir(st.mode)) lines.push(`  · ${name} — ${fmt(st.size)}`);
-      } catch (e) {}
-    }
+    lines.push(...checkDisc(FS, emu.fileName));
+  } catch (e) {
+    lines.push("Vérification du CD impossible : " + e.message);
+  }
+  try {
+    const files = FS.readdir("/").filter((n) => n !== "." && n !== ".." && !FS.isDir(FS.stat("/" + n).mode));
+    const shown = files.length > 8 ? files.filter((n) => !/\(Track \d+\)/i.test(n) || /\(Track 0?[12]\)/i.test(n)) : files;
+    for (const name of shown) lines.push(`  · ${name} — ${fmt(FS.stat("/" + name).size)}`);
+    if (shown.length < files.length) lines.push(`  · … et ${files.length - shown.length} autres pistes`);
   } catch (e) {
     lines.push("Fichiers : illisibles (" + e.message + ")");
   }
   if (current.game.parts) lines.push(`Fichiers importés : ${current.game.parts.length}, ${fmt(current.game.size)} au total`);
   else lines.push(`Importé tel quel : ${current.game.fileName} (${fmt(current.game.size)})`);
   lines.push("— Derniers messages —");
-  lines.push(...LOG.slice(-18));
+  lines.push(...LOG.filter((l) => !/Shader log|GLSL|Translation not found|^\s*$/.test(l)).slice(-12));
   await openMenu("Infos techniques", [{ label: "Fermer", action: "close" }], "Prenez une photo de cet écran.\n\n" + lines.join("\n"));
 }
 
