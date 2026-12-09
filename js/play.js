@@ -112,21 +112,6 @@ function installBiosLoader(blob, fileName) {
 const $ = (s) => document.querySelector(s);
 const escapeText = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-// Journal des derniers messages (émulateur, erreurs), affiché dans « Infos techniques » du menu pause.
-const LOG = [];
-for (const level of ["log", "info", "warn", "error"]) {
-  const orig = console[level].bind(console);
-  console[level] = (...args) => {
-    try {
-      const line = args.map((a) => (a instanceof Error ? a.message : typeof a === "object" ? JSON.stringify(a) : String(a))).join(" ");
-      if (!/GL Driver|GPU stall|Download Game Core|core option|^[\w-]+ \S+$/.test(line)) LOG.push(`${level === "log" || level === "info" ? "" : level.toUpperCase() + " "}${line}`.slice(0, 200));
-      if (LOG.length > 60) LOG.shift();
-    } catch (e) {}
-    orig(...args);
-  };
-}
-window.addEventListener("error", (e) => LOG.push("ERREUR " + (e.message || e)));
-window.addEventListener("unhandledrejection", (e) => LOG.push("ERREUR " + ((e.reason && e.reason.message) || e.reason)));
 const params = new URLSearchParams(location.search);
 const id = params.get("id");
 
@@ -325,8 +310,6 @@ async function showTechInfo(emu) {
   }
   if (current.game.parts) lines.push(`Fichiers importés : ${current.game.parts.length}, ${fmt(current.game.size)} au total`);
   else lines.push(`Importé tel quel : ${current.game.fileName} (${fmt(current.game.size)})`);
-  lines.push("— Derniers messages —");
-  lines.push(...LOG.filter((l) => !/Shader log|GLSL|Translation not found|^\s*$/.test(l)).slice(-12));
   await openMenu("Infos techniques", [{ label: "Fermer", action: "close" }], "Prenez une photo de cet écran.\n\n" + lines.join("\n"));
 }
 
