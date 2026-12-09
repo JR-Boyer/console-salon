@@ -14,9 +14,14 @@ function installDirectLoader(plan) {
       const emu = this;
       return (async () => {
         const FS = emu.gameManager.FS;
+        if (plan.light) await lightenDisc(plan);
         for (let i = 0; i < plan.files.length; i++) {
           const f = plan.files[i];
           emu.textElem.innerText = plan.files.length > 1 ? `Chargement du jeu… ${i + 1} / ${plan.files.length}` : "Chargement du jeu…";
+          if (plan.cueText && f.path === plan.boot) {
+            FS.writeFile("/" + f.path, plan.cueText);
+            continue;
+          }
           const blob = await db.getFile(f.key);
           if (!blob) throw new Error("fichier manquant : " + f.path);
           const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -43,6 +48,33 @@ function installDirectLoader(plan) {
     return true;
   };
   whenEmulatorReady(patch);
+}
+
+// Mode « mémoire réduite » des gros CD PlayStation : on ne charge que les pistes de données,
+// pas les pistes de musique (souvent les trois quarts du CD). Le jeu tourne, sans la musique du CD.
+export const LIGHT_DISC = 300 * 1024 * 1024;
+async function lightenDisc(plan) {
+  const cueFile = plan.files.find((f) => f.path === plan.boot);
+  const text = await (await db.getFile(cueFile.key)).text();
+  const dir = plan.boot.split("/").slice(0, -1).join("/");
+  // Découpe le .cue en blocs « FILE … » avec leurs pistes
+  const blocks = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*FILE\s/i.test(line)) blocks.push({ lines: [line], file: (line.match(/FILE\s+"([^"]+)"/i) || [])[1], audio: true });
+    else if (blocks.length) {
+      blocks[blocks.length - 1].lines.push(line);
+      if (/^\s*TRACK\s+\d+\s+(?!AUDIO)/i.test(line)) blocks[blocks.length - 1].audio = false;
+    }
+  }
+  const keep = blocks.filter((b) => !b.audio);
+  if (!keep.length || keep.length === blocks.length) return; // rien à alléger
+  let n = 0;
+  plan.cueText = keep.map((b) => b.lines.map((l) => l.replace(/^(\s*TRACK\s+)\d+/i, (m, a) => a + String(++n).padStart(2, "0"))).join("\n")).join("\n") + "\n";
+  const wanted = new Set(keep.map((b) => (dir ? dir + "/" : "") + b.file));
+  const before = plan.files.length;
+  plan.files = plan.files.filter((f) => f.path === plan.boot || wanted.has(f.path));
+  plan.skipped = before - plan.files.length;
+  console.log(`Mémoire réduite : ${plan.skipped} pistes de musique non chargées`);
 }
 
 // Applique une modification à EmulatorJS dès que son code est chargé.
@@ -156,6 +188,15 @@ function stateName(emu) {
   return emu.getBaseFileName() + ".state";
 }
 
+// Choix musique du CD / mémoire réduite, pour les gros CD PlayStation
+function discToggle() {
+  const plan = current.plan;
+  if (!plan || current.system.id !== "psx" || plan.total < LIGHT_DISC) return [];
+  return plan.skipped
+    ? [{ label: "🎵 Relancer avec la musique du CD (plus de mémoire)", action: "fullDisc" }]
+    : [{ label: "🪶 Relancer sans la musique du CD (moins de mémoire)", action: "lightDisc" }];
+}
+
 async function openPauseMenu() {
   const emu = window.EJS_emulator;
   if (menuOpen || !emu || !emu.started || !current) return;
@@ -170,6 +211,7 @@ async function openPauseMenu() {
       { label: "💾 Sauvegarder la partie", action: "save" },
       { label: "📂 Charger la partie sauvegardée", action: "load" },
       { label: "🎮 Configurer les touches", action: "controls" },
+      ...discToggle(),
       { label: "🔧 Infos techniques", action: "info" },
       { label: "⏏ Quitter le jeu", action: "quit", danger: true },
     ], current.game.name);
@@ -197,6 +239,15 @@ async function openPauseMenu() {
       }
     }
     if (choice === "info") await showTechInfo(emu);
+    if (choice === "fullDisc" || choice === "lightDisc") {
+      const key = "fullDisc:" + current.game.id;
+      if (choice === "fullDisc") localStorage.setItem(key, "1");
+      else localStorage.removeItem(key);
+      flashHint("Sauvegarde et redémarrage du jeu…");
+      try { emu.gameManager.saveSaveFiles(); } catch (e) {}
+      setTimeout(() => location.reload(), 600);
+      return;
+    }
     if (choice === "controls") {
       const saved = await openControlsDialog({ game: current.game, systemName: current.system.name });
       if (saved) {
@@ -256,6 +307,8 @@ async function showTechInfo(emu) {
   emu.togglePlaying();
   lines.push(`Images par seconde : ${f2 - f1} (compteur ${f2})`);
   lines.push(`Fichier de démarrage : ${emu.fileName}`);
+  const plan = current.plan;
+  if (plan && plan.skipped) lines.push(`Mode mémoire réduite : ${plan.skipped} pistes de musique non chargées`);
   const FS = emu.gameManager.FS;
   try {
     lines.push(...checkDisc(FS, emu.fileName));
@@ -390,6 +443,8 @@ async function main() {
   let gameUrl;
   if (plan) {
     if (!plan.boot) return showMessage("Aucun fichier de jeu reconnu pour cette console dans ce que vous avez importé.");
+    plan.light = system.id === "psx" && /\.cue$/i.test(plan.boot) && plan.total >= LIGHT_DISC && localStorage.getItem("fullDisc:" + game.id) !== "1";
+    current.plan = plan;
     installDirectLoader(plan);
     gameUrl = "blob:console-salon"; // non utilisé : le chargement est fait par installDirectLoader
   } else {
