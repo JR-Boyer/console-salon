@@ -2,7 +2,7 @@ import { byId, isSamsungTV } from "./systems.js";
 import * as db from "./db.js";
 import { applyToEmulator, openControlsDialog, openMenu } from "./controls.js";
 import { filesForGame, convertStoredZip, BIG } from "./gamefiles.js";
-import { crc32 } from "./unzip.js";
+import { crc32, canUnzip, listZip, extractEntry } from "./unzip.js";
 
 // Remplace le chargement du jeu d'EmulatorJS : chaque fichier est lu depuis l'iPad et confié
 // directement à l'émulateur (« canOwn » : sans copie), au lieu de charger une archive entière,
@@ -42,9 +42,39 @@ function installDirectLoader(plan) {
     };
     return true;
   };
+  whenEmulatorReady(patch);
+}
+
+// Applique une modification à EmulatorJS dès que son code est chargé.
+function whenEmulatorReady(patch) {
   if (!patch()) {
     const t = setInterval(() => patch() && clearInterval(t), 5);
   }
+}
+
+// Le BIOS doit porter son nom exact (ex. scph5501.bin) à côté du jeu, sinon l'émulateur ne le trouve pas
+// et démarre sans (écran noir sur beaucoup de jeux). EmulatorJS lui donnait un nom aléatoire : on l'écrit nous-mêmes.
+function installBiosLoader(blob, fileName) {
+  whenEmulatorReady(() => {
+    if (typeof EmulatorJS === "undefined") return false;
+    EmulatorJS.prototype.downloadBios = async function () {
+      try {
+        // BIOS importé en .zip : on prend le plus gros fichier qu'il contient
+        const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+        if (head[0] === 0x50 && head[1] === 0x4b && canUnzip()) {
+          const entries = (await listZip(blob)) || [];
+          const best = entries.sort((a, b) => b.size - a.size)[0];
+          if (best) blob = await extractEntry(blob, best);
+        }
+        this.gameManager.FS.writeFile("/" + fileName, new Uint8Array(await blob.arrayBuffer()));
+        console.log(`BIOS installé : /${fileName} (${blob.size} octets)`);
+        this.config.biosUrl = fileName;
+      } catch (e) {
+        console.error("BIOS illisible", e);
+      }
+    };
+    return true;
+  });
 }
 
 const $ = (s) => document.querySelector(s);
@@ -180,11 +210,20 @@ async function openPauseMenu() {
   }
 }
 
+function biosStatus(emu) {
+  if (!current.system.bios) return "inutile";
+  try {
+    return `oui (${current.system.bios.file}, ${Math.round(emu.gameManager.FS.stat("/" + current.system.bios.file).size / 1024)} Ko)`;
+  } catch (e) {
+    return "non";
+  }
+}
+
 async function showTechInfo(emu) {
   const fmt = (n) => (n > 1e6 ? (n / 1e6).toFixed(1) + " Mo" : Math.round(n / 1e3) + " Ko");
   const lines = [];
   lines.push(`Version ${(await import("./version.js")).VERSION} · cœur ${current.system.core} · ${navigator.userAgent.match(/OS [\d_]+/) || ""}`);
-  lines.push(`Démarré : ${emu.started ? "oui" : "non"} · en pause : ${emu.paused ? "oui" : "non"} · BIOS : ${emu.config.biosUrl ? "oui" : "non"}`);
+  lines.push(`Démarré : ${emu.started ? "oui" : "non"} · en pause : ${emu.paused ? "oui" : "non"} · BIOS : ${biosStatus(emu)}`);
   let f1 = 0;
   try { f1 = emu.gameManager.getFrameNum(); } catch (e) {}
   if (!emu.paused) emu.togglePlaying();
@@ -335,6 +374,7 @@ async function main() {
     gameUrl = URL.createObjectURL(file);
   }
   const bios = system.bios ? await db.getBios(system.id) : null;
+  if (bios) installBiosLoader(bios.blob, system.bios.file);
 
   game.lastPlayed = Date.now();
   db.updateGame(game);
@@ -349,7 +389,7 @@ async function main() {
     EJS_gameUrl: gameUrl,
     EJS_gameName: game.fileName, // garde l'extension : certains cœurs en ont besoin (.cue, .chd…)
     EJS_gameID: game.id,
-    EJS_biosUrl: bios ? URL.createObjectURL(new File([bios.blob], system.bios.file)) : "",
+    EJS_biosUrl: "", // écrit par installBiosLoader
     EJS_threads: !!system.threads,
     EJS_color: system.color,
     EJS_backgroundColor: "#000",
