@@ -37,7 +37,7 @@ function tvMode() {
 
 function padKind() {
   for (const p of navigator.getGamepads ? navigator.getGamepads() : []) {
-    if (p && p.connected) return /dualsense|dualshock|playstation|054c|wireless controller/i.test(p.id) ? "ps" : "xbox";
+    if (p && p.connected) return !/xbox|045e/i.test(p.id) && /dualsense|dualshock|playstation|054c/i.test(p.id) ? "ps" : "xbox";
   }
   return null;
 }
@@ -50,10 +50,17 @@ function flashHint(text, ms = 4500) {
   flashHint.t = setTimeout(() => h.classList.add("hide"), ms);
 }
 
-// Surveille la manette : A pour démarrer, View + Menu maintenus 1 s pour quitter.
-function watchPad() {
+// Consoles sans joystick analogique : le stick gauche y sert de croix directionnelle.
+const STICK_AS_DPAD = new Set(["nes", "sms", "md", "snes", "gb", "gba", "saturn", "psx"]);
+// Index EmulatorJS des directions : 4 haut, 5 bas, 6 gauche, 7 droite.
+const DIRS = [[4, (x, y) => y < -0.5], [5, (x, y) => y > 0.5], [6, (x, y) => x < -0.5], [7, (x, y) => x > 0.5]];
+
+// Surveille la manette : A pour démarrer, View + Menu maintenus 1 s pour quitter,
+// attribution au joueur 1, stick gauche = croix directionnelle.
+function watchPad(systemId) {
   let comboSince = 0;
   let prevA = false;
+  const stickState = { 4: false, 5: false, 6: false, 7: false };
   const tick = (now) => {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pad = [...pads].find((p) => p && p.connected);
@@ -67,6 +74,33 @@ function watchPad() {
         if (start) start.click();
       }
       prevA = a;
+
+      if (emu && emu.started && emu.gamepad && Array.isArray(emu.gamepadSelection)) {
+        // Si l'émulateur n'a attribué aucune manette au joueur 1, on lui donne la première.
+        const known = emu.gamepad.gamepads.find((g) => g && g.index === pad.index);
+        if (known && !emu.gamepadSelection[0]) {
+          const key = known.id + "_" + known.index;
+          if (!emu.gamepadSelection.includes(key)) {
+            emu.gamepadSelection[0] = key;
+            try { emu.updateGamepadLabels(); } catch (e) {}
+          }
+        }
+        // Stick gauche -> croix directionnelle (sauf N64 / PSP, qui ont un vrai joystick).
+        if (STICK_AS_DPAD.has(systemId) && !emu.isPopupOpen() && emu.settingsMenu.style.display === "none") {
+          const x = pad.axes[0] || 0;
+          const y = pad.axes[1] || 0;
+          for (const [idx, test] of DIRS) {
+            const on = test(x, y);
+            if (on !== stickState[idx]) {
+              stickState[idx] = on;
+              // On ne relâche pas une direction tenue en même temps sur la croix.
+              const dpadHeld = pressed(idx + 8);
+              if (on || !dpadHeld) emu.gameManager.simulateInput(0, idx, on ? 1 : 0);
+            }
+          }
+        }
+      }
+
       if (pressed(8) && pressed(9)) {
         if (!comboSince) {
           comboSince = now;
@@ -176,7 +210,7 @@ async function main() {
     });
   }, 100);
 
-  watchPad();
+  watchPad(system.id);
 }
 
 main().catch((e) => {

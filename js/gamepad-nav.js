@@ -32,7 +32,8 @@ export function connectedPad() {
 export function padKind(pad) {
   if (!pad) return null;
   const id = pad.id.toLowerCase();
-  if (/dualsense|dualshock|playstation|054c|wireless controller/.test(id)) return "ps";
+  if (/xbox|045e/.test(id)) return "xbox";
+  if (/dualsense|dualshock|playstation|054c/.test(id)) return "ps";
   return "xbox";
 }
 
