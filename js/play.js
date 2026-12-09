@@ -1,6 +1,40 @@
 import { byId, isSamsungTV } from "./systems.js";
 import * as db from "./db.js";
 import { applyToEmulator, openControlsDialog, openMenu } from "./controls.js";
+import { filesForGame, convertStoredZip } from "./gamefiles.js";
+
+// Remplace le chargement du jeu d'EmulatorJS : chaque fichier est lu depuis l'iPad et confié
+// directement à l'émulateur (« canOwn » : sans copie), au lieu de charger une archive entière,
+// la décompresser puis la recopier. Un jeu sur CD occupe ainsi environ une fois sa taille en mémoire, au lieu de trois.
+function installDirectLoader(plan) {
+  const patch = () => {
+    if (typeof EmulatorJS === "undefined") return false;
+    EmulatorJS.prototype.downloadRom = function () {
+      const emu = this;
+      return (async () => {
+        const FS = emu.gameManager.FS;
+        for (let i = 0; i < plan.files.length; i++) {
+          const f = plan.files[i];
+          emu.textElem.innerText = plan.files.length > 1 ? `Chargement du jeu… ${i + 1} / ${plan.files.length}` : "Chargement du jeu…";
+          const blob = await db.getFile(f.key);
+          if (!blob) throw new Error("fichier manquant : " + f.path);
+          const dir = f.path.split("/").slice(0, -1).join("/");
+          if (dir) FS.mkdirTree("/" + dir);
+          FS.writeFile("/" + f.path, new Uint8Array(await blob.arrayBuffer()), { canOwn: true });
+        }
+        emu.fileName = plan.boot;
+      })().catch((e) => {
+        console.error(e);
+        emu.startGameError("Fichier du jeu introuvable ou illisible : réimportez-le.");
+        return new Promise(() => {}); // on n'essaie pas de démarrer
+      });
+    };
+    return true;
+  };
+  if (!patch()) {
+    const t = setInterval(() => patch() && clearInterval(t), 5);
+  }
+}
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -208,8 +242,34 @@ async function main() {
     }
   }
 
-  const file = await db.getFile(id);
-  if (!file) return showMessage("Le fichier du jeu est introuvable sur cet appareil. Réimportez-le.");
+  // Jeu en .zip importé avant la version 11 : on range ses fichiers séparément (une seule fois),
+  // puis on recharge la page pour démarrer avec une mémoire propre.
+  if (!game.parts && /\.zip$/i.test(game.fileName)) {
+    showMessage("Préparation du jeu (une seule fois)…", false);
+    try {
+      const done = await convertStoredZip(game, system, (n, total) =>
+        showMessage(`Préparation du jeu (une seule fois)… fichier ${n} sur ${total}`, false));
+      if (done) {
+        location.reload();
+        return;
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    $("#msg").hidden = true;
+  }
+
+  const plan = filesForGame(game, system);
+  let gameUrl;
+  if (plan) {
+    if (!plan.boot) return showMessage("Aucun fichier de jeu reconnu pour cette console dans ce que vous avez importé.");
+    installDirectLoader(plan);
+    gameUrl = "blob:console-salon"; // non utilisé : le chargement est fait par installDirectLoader
+  } else {
+    const file = await db.getFile(id);
+    if (!file) return showMessage("Le fichier du jeu est introuvable sur cet appareil. Réimportez-le.");
+    gameUrl = URL.createObjectURL(file);
+  }
   const bios = system.bios ? await db.getBios(system.id) : null;
 
   game.lastPlayed = Date.now();
@@ -222,7 +282,7 @@ async function main() {
     EJS_core: system.core,
     EJS_pathtodata: "emulatorjs/data/",
     EJS_DEBUG_XX: true, // fichiers non minifiés, servis depuis ce site
-    EJS_gameUrl: URL.createObjectURL(file),
+    EJS_gameUrl: gameUrl,
     EJS_gameName: game.fileName, // garde l'extension : certains cœurs en ont besoin (.cue, .chd…)
     EJS_gameID: game.id,
     EJS_biosUrl: bios ? URL.createObjectURL(new File([bios.blob], system.bios.file)) : "",

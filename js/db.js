@@ -41,16 +41,58 @@ const req2p = (req) =>
     req.onerror = () => reject(req.error);
   });
 
-export async function addGame(systemId, file) {
-  const id = `${systemId}:${file.name}:${file.size}`;
-  const name = file.name
+const displayName = (fileName) =>
+  fileName
     .replace(/\.[^.]+$/, "")
     .replace(/\s*[\[(][^\])]*[\])]/g, "") // retire (Europe), [!], (Rev 1)...
-    .trim() || file.name;
-  const game = { id, system: systemId, name, fileName: file.name, size: file.size, added: Date.now(), lastPlayed: 0, fav: false };
+    .trim() || fileName;
+
+export async function addGame(systemId, file) {
+  const id = `${systemId}:${file.name}:${file.size}`;
+  const game = { id, system: systemId, name: displayName(file.name), fileName: file.name, size: file.size, added: Date.now(), lastPlayed: 0, fav: false };
   await tx(["games", "files"], "readwrite", (t) => {
     t.objectStore("games").put(game);
     t.objectStore("files").put(file, id);
+  });
+  return game;
+}
+
+// Clé d'un fichier faisant partie d'un jeu en plusieurs fichiers (ex. .cue + .bin d'un zip)
+const partKey = (id, i) => `${id}|${i}`;
+
+// Range les fichiers d'un jeu un par un : chaque fichier est extrait, écrit, puis libéré
+// (indispensable pour les gros jeux sur CD). entries : [{ path, ... }], extract(entry) -> Blob
+async function storeParts(id, entries, extract, onProgress) {
+  const parts = [];
+  for (let i = 0; i < entries.length; i++) {
+    let blob = await extract(entries[i]);
+    const key = partKey(id, i);
+    await tx(["files"], "readwrite", (t) => t.objectStore("files").put(blob, key));
+    parts.push({ path: entries[i].path, key, size: blob.size });
+    blob = null;
+    if (onProgress) onProgress(i + 1, entries.length);
+  }
+  return parts;
+}
+
+// Enregistre un jeu dont les fichiers sont sortis du zip à l'import.
+export async function addGameParts(systemId, archive, entries, extract, onProgress) {
+  const id = `${systemId}:${archive.name}:${archive.size}`;
+  await deleteGame(id); // réimport : on repart de zéro
+  const parts = await storeParts(id, entries, extract, onProgress);
+  const game = { id, system: systemId, name: displayName(archive.name), fileName: archive.name,
+    size: parts.reduce((n, p) => n + p.size, 0), parts, added: Date.now(), lastPlayed: 0, fav: false };
+  await tx(["games"], "readwrite", (t) => t.objectStore("games").put(game));
+  return game;
+}
+
+// Remplace le zip d'un jeu déjà importé par ses fichiers (jeux importés avant ce changement).
+export async function convertToParts(game, entries, extract, onProgress) {
+  game.parts = await storeParts(game.id, entries, extract, onProgress);
+  game.size = game.parts.reduce((n, p) => n + p.size, 0);
+  await tx(["games", "files"], "readwrite", (t) => {
+    t.objectStore("games").put(game);
+    t.objectStore("files").delete(game.id); // le zip d'origine n'est plus utile
   });
   return game;
 }
@@ -70,6 +112,7 @@ export const deleteGame = (id) =>
   tx(["games", "files"], "readwrite", (t) => {
     t.objectStore("games").delete(id);
     t.objectStore("files").delete(id);
+    t.objectStore("files").delete(IDBKeyRange.bound(`${id}|`, `${id}|\uffff`));
   });
 
 export const setBios = (systemId, file) =>

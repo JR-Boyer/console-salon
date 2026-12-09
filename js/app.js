@@ -3,6 +3,7 @@ import * as db from "./db.js";
 import * as nav from "./gamepad-nav.js";
 import { openControlsDialog, hasCustom } from "./controls.js";
 import { VERSION } from "./version.js";
+import { importFile } from "./gamefiles.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = { screen: "home", system: null, dialog: null, padKind: null };
@@ -182,7 +183,11 @@ $("#file-games").addEventListener("change", async (e) => {
     }
     if (ext === ".cue") lonelyCue = true;
     try {
-      added.push((await db.addGame(s.id, f)).id);
+      toast(`Import de ${f.name}…`, 600000);
+      const game = await importFile(s, f, (done, total) => {
+        if (total > 1) toast(`Préparation de ${f.name}… fichier ${done} sur ${total}`, 600000);
+      });
+      added.push(game.id);
       ok++;
     } catch (err) {
       console.error(err);
