@@ -230,6 +230,8 @@ async function main() {
     EJS_color: system.color,
     EJS_backgroundColor: "#000",
     EJS_startOnLoaded: false,
+    EJS_alignStartButton: "center",
+    EJS_startButtonName: "▶ Jouer",
     EJS_disableDatabases: false,
     EJS_Buttons: { netplay: false, cacheManager: false },
     EJS_defaultOptions: {
@@ -257,6 +259,7 @@ async function main() {
     clearInterval(wait);
     emu.on("exit", () => setTimeout(goBack, 900));
     emu.on("start", () => {
+      $("#start-help").hidden = true;
       applyToEmulator(emu, game);
       setTimeout(() => applyToEmulator(emu, game), 300);
       $("#pause-btn").hidden = false;
@@ -266,6 +269,10 @@ async function main() {
     });
   }, 100);
 
+  // Titre du jeu et aide au-dessus du bouton « Jouer »
+  const help = $("#start-help");
+  help.textContent = `${game.name} · ${system.name}` + (padKind() ? " — appuyez sur A pour jouer" : " — touchez « Jouer »");
+  help.hidden = false;
   $("#pause-btn").onclick = openPauseMenu;
   watchPad(system.id);
 }
