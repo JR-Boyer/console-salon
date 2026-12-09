@@ -35,6 +35,7 @@ export const SYSTEMS = [
     id: "gb", name: "Game Boy / Color", maker: "Nintendo", year: 1989, color: "#8b9a3c",
     core: "gambatte", tv: true,
     ext: [".gb", ".gbc", ".zip"],
+    demos: [{ path: "homebrew/gb/ucity.gbc", file: "uCity (homebrew).gbc" }],
     thumbs: "Nintendo - Game Boy",
     thumbsAlt: "Nintendo - Game Boy Color",
   },
@@ -42,6 +43,7 @@ export const SYSTEMS = [
     id: "gba", name: "Game Boy Advance", maker: "Nintendo", year: 2001, color: "#3d3d9e",
     core: "mgba", tv: true,
     ext: [".gba", ".zip"],
+    demos: [{ path: "homebrew/gba/ucity-advance.gba", file: "uCity Advance (homebrew).gba" }],
     thumbs: "Nintendo - Game Boy Advance",
   },
   {

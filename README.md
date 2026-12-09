@@ -30,6 +30,11 @@ Formats conseillés pour la PlayStation et la Saturn : un fichier par jeu (`.chd
 - Jaquettes : [libretro-thumbnails](https://github.com/libretro-thumbnails), trouvées d'après le nom du fichier (noms No-Intro / Redump).
 - Tester en local : `python3 -m http.server 8000` puis http://localhost:8000. Ajouter `?tv=1` pour simuler la TV.
 
-Jeu de démo inclus : NES « Full Game » de Doug Fraker (licence MIT, `homebrew/nes/`), bouton « 🎁 Jeu de démo » dans la console NES.
+Jeux de démo inclus (bouton « 🎁 Jeu de démo » dans la console concernée) :
+- NES : « Full Game » de Doug Fraker, licence MIT ([source](https://github.com/nesdoug/26_Full_Game)).
+- Game Boy Color : « µCity » d'Antonio Niño Díaz, licence GPL-3.0 ([source](https://codeberg.org/SkyLyrac/ucity)).
+- GBA : « µCity Advance » d'Antonio Niño Díaz, code GPL-3.0, graphismes et sons CC-BY-NC-SA-4.0, musiques sous licence Mod Archive ([source](https://codeberg.org/SkyLyrac/ucity-advance)).
+
+Les licences complètes sont dans `homebrew/`.
 
 Les jeux commerciaux ne sont pas fournis : utilisez les copies de vos propres jeux ou des jeux homebrew libres.
