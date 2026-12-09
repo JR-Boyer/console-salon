@@ -25,9 +25,10 @@ function setTvMode(on) {
 
 // ---------- Petits utilitaires ----------
 let toastTimer;
-function toast(msg, ms = 2800) {
+function toast(msg, ms = 2800, isError = false) {
   const el = $("#toast");
   el.textContent = msg;
+  el.classList.toggle("error", isError);
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (el.hidden = true), ms);
@@ -162,6 +163,7 @@ $("#file-games").addEventListener("change", async (e) => {
   if (!s || !files.length) return;
   let ok = 0;
   const refused = [];
+  const added = [];
   for (const f of files) {
     const ext = (f.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
     if (!s.ext.includes(ext)) {
@@ -169,7 +171,7 @@ $("#file-games").addEventListener("change", async (e) => {
       continue;
     }
     try {
-      await db.addGame(s.id, f);
+      added.push((await db.addGame(s.id, f)).id);
       ok++;
     } catch (err) {
       console.error(err);
@@ -177,11 +179,29 @@ $("#file-games").addEventListener("change", async (e) => {
     }
   }
   db.askPersistence();
-  await showSystem(s.id);
+  await showSystem(s.id, added[0]);
+  highlightNew(added);
   let msg = ok ? `${ok} jeu${ok > 1 ? "x" : ""} ajouté${ok > 1 ? "s" : ""}.` : "Aucun jeu ajouté.";
   if (refused.length) msg += ` Ignoré${refused.length > 1 ? "s" : ""} : ${refused.slice(0, 3).join(", ")}${refused.length > 3 ? "…" : ""} (formats acceptés : ${s.ext.join(" ")})`;
-  toast(msg, 5000);
+  toast(msg, refused.length ? 8000 : 4000, ok === 0);
 });
+
+// Met en évidence les jeux qui viennent d'être ajoutés et les fait apparaître à l'écran.
+function highlightNew(ids) {
+  // Après le sélecteur de fichiers, iOS laisse parfois la page décalée : on revient en haut.
+  window.scrollTo(0, 0);
+  let first = null;
+  for (const id of ids) {
+    const card = document.querySelector(`.card.game[data-id="${CSS.escape(id)}"]`);
+    if (!card) continue;
+    card.classList.add("new");
+    if (!first) first = card;
+  }
+  if (first) {
+    first.focus({ preventScroll: true });
+    setTimeout(() => first.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+  }
+}
 
 // ---------- Jeux de démo (homebrew libres fournis avec l'app) ----------
 $("#btn-demo").addEventListener("click", async () => {
