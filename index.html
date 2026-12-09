@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Console Salon</title>
+  <meta name="theme-color" content="#0d0f14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Console Salon">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">▶</span>
+      <h1 id="title">Console Salon</h1>
+    </div>
+    <div class="topbar-actions">
+      <span id="pad-status" class="chip">Manette : non connectée</span>
+      <button id="btn-tvmode" class="chip button" data-nav>Mode TV : non</button>
+      <button id="btn-airplay" class="chip button accent" data-nav>📺 Afficher sur la TV</button>
+    </div>
+  </header>
+
+  <main id="app">
+    <!-- Accueil -->
+    <section id="screen-home" class="screen">
+      <div id="recent-block" hidden>
+        <h2 class="section-title">Reprendre</h2>
+        <div id="recent" class="row"></div>
+      </div>
+      <h2 class="section-title">Consoles</h2>
+      <div id="systems" class="grid systems"></div>
+    </section>
+
+    <!-- Une console -->
+    <section id="screen-system" class="screen" hidden>
+      <div class="system-head">
+        <button id="btn-back" class="chip button" data-nav>← Consoles</button>
+        <h2 id="system-name"></h2>
+        <div class="spacer"></div>
+        <button id="btn-import" class="chip button accent" data-nav>＋ Importer des jeux</button>
+        <button id="btn-bios" class="chip button" data-nav hidden>BIOS</button>
+      </div>
+      <p id="system-tip" class="tip" hidden></p>
+      <div id="games" class="grid games"></div>
+      <div id="empty" class="empty" hidden>
+        <p>Aucun jeu pour cette console.</p>
+        <p class="muted">Touchez « Importer des jeux » et choisissez vos fichiers dans l'app Fichiers, iCloud Drive ou une clé USB-C.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hints" id="hints"></footer>
+
+  <input id="file-games" type="file" multiple hidden>
+  <input id="file-bios" type="file" hidden>
+
+  <!-- Fenêtres -->
+  <dialog id="dlg-airplay" class="dialog">
+    <h2>Afficher l'iPad sur la TV</h2>
+    <ol class="steps">
+      <li>L'iPad et la TV Samsung doivent être sur le <b>même réseau Wi-Fi</b>.</li>
+      <li>Sur l'iPad, faites glisser depuis le <b>coin supérieur droit</b> pour ouvrir le Centre de contrôle.</li>
+      <li>Touchez <b>Recopie de l'écran</b> (les deux rectangles).</li>
+      <li>Choisissez <b>[TV] Samsung Q80A</b>. La première fois, tapez le code affiché sur la TV.</li>
+      <li>Tournez l'iPad à l'<b>horizontale</b> et verrouillez la rotation.</li>
+    </ol>
+    <p class="muted">Pendant la recopie, activez le <b>Mode TV</b> : le jeu occupe tout l'écran et les commandes tactiles disparaissent, la manette fait tout.
+      Pour arrêter : Centre de contrôle → Recopie de l'écran → Arrêter la recopie.</p>
+    <p class="muted">Astuce : désactivez le verrouillage automatique (Réglages → Luminosité et affichage) pour que l'iPad ne se mette pas en veille pendant une partie.</p>
+    <div class="dialog-actions">
+      <button class="chip button accent" data-nav data-tvmode-on>Activer le Mode TV</button>
+      <button class="chip button" data-nav data-close>Fermer</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-game" class="dialog">
+    <h2 id="dlg-game-title"></h2>
+    <p id="dlg-game-info" class="muted"></p>
+    <div class="dialog-actions vertical">
+      <button class="chip button accent" data-nav data-act="play">▶ Jouer</button>
+      <button class="chip button" data-nav data-act="fav">★ Favori</button>
+      <button class="chip button danger" data-nav data-act="delete">Supprimer de l'appareil</button>
+      <button class="chip button" data-nav data-close>Annuler</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-bios" class="dialog">
+    <h2>BIOS</h2>
+    <p id="dlg-bios-text"></p>
+    <p class="muted">Le BIOS se récupère depuis votre propre console. Sans BIOS, l'émulateur utilise un remplaçant intégré : la plupart des jeux fonctionnent quand même.</p>
+    <div class="dialog-actions vertical">
+      <button class="chip button accent" data-nav data-act="pick">Choisir le fichier BIOS</button>
+      <button class="chip button danger" data-nav data-act="remove">Retirer le BIOS</button>
+      <button class="chip button" data-nav data-close>Fermer</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

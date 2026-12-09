@@ -1,0 +1,142 @@
+:root {
+  --bg: #0d0f14;
+  --panel: #171a22;
+  --panel-2: #20242f;
+  --text: #eef0f5;
+  --muted: #9aa1b2;
+  --accent: #3d8bff;
+  --danger: #e0485a;
+  --focus: #ffd23f;
+  --radius: 14px;
+  --gap: 16px;
+  --card-w: 200px;
+  font-size: 16px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 64px env(safe-area-inset-left);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Barre du haut */
+.topbar {
+  display: flex; align-items: center; gap: var(--gap); flex-wrap: wrap;
+  padding: 18px 28px; position: sticky; top: 0; z-index: 5;
+  background: linear-gradient(var(--bg) 70%, transparent);
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.logo {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
+  background: var(--accent); font-size: 18px;
+}
+h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+.topbar-actions { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 16px; border-radius: 999px; background: var(--panel-2);
+  color: var(--muted); font-size: 15px; border: 2px solid transparent;
+}
+.chip.ok { color: #7be495; }
+.chip.button { color: var(--text); cursor: pointer; }
+.chip.accent { background: var(--accent); color: #fff; }
+.chip.danger { background: transparent; border-color: var(--danger); color: #ff8b98; }
+
+main { padding: 0 28px; }
+.section-title { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 18px 0 12px; }
+
+/* Grilles */
+.grid { display: grid; gap: var(--gap); }
+.systems { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.games { grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr)); margin-top: 12px; }
+.row { display: flex; gap: var(--gap); overflow-x: auto; padding: 6px 4px 12px; scrollbar-width: none; }
+.row .card.game { flex: 0 0 170px; }
+
+.card {
+  position: relative; text-align: left; border: 0; cursor: pointer;
+  border-radius: var(--radius); background: var(--panel);
+  outline: 4px solid transparent; outline-offset: 3px;
+  transition: transform 0.12s ease, outline-color 0.12s ease;
+}
+.card:focus, .chip.button:focus { outline: 4px solid var(--focus); outline-offset: 3px; }
+.card:focus { transform: scale(1.04); z-index: 2; }
+.chip.button:focus { border-color: var(--focus); }
+
+.card.system {
+  min-height: 150px; padding: 18px 20px; display: flex; flex-direction: column;
+  background: var(--c);
+  background: linear-gradient(145deg, var(--c), color-mix(in srgb, var(--c) 45%, #000));
+}
+.sys-maker { font-size: 13px; opacity: 0.75; }
+.sys-name { font-size: 24px; font-weight: 700; margin-top: 6px; letter-spacing: -0.01em; }
+.sys-count { margin-top: auto; font-size: 14px; opacity: 0.85; }
+.badge {
+  position: absolute; top: 14px; right: 14px; font-size: 12px; font-weight: 600;
+  padding: 3px 9px; border-radius: 999px; background: rgba(0, 0, 0, 0.45);
+}
+
+.card.game { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.cover {
+  position: relative; aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden;
+  background: var(--c);
+  background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 35%, #000));
+}
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover .ph { padding: 14px; font-weight: 700; font-size: 17px; text-align: center; line-height: 1.25; }
+.cover.has-cover .ph { visibility: hidden; }
+.label { padding: 10px 12px; font-size: 14px; line-height: 1.3; min-height: 2.6em; color: var(--muted); }
+.card.game:focus .label { color: var(--text); }
+.star { color: var(--focus); margin-right: 4px; }
+
+.system-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+.system-head h2 { margin: 0 8px; font-size: 28px; }
+.spacer { flex: 1; }
+.tip { color: var(--muted); background: var(--panel); padding: 12px 16px; border-radius: 10px; margin: 14px 0 0; }
+.empty { text-align: center; padding: 60px 20px; font-size: 18px; }
+.muted { color: var(--muted); }
+
+/* Aide manette */
+.hints {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; justify-content: flex-end; gap: 22px; padding: 12px 28px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 40%); color: var(--muted); font-size: 14px;
+}
+.hints span { display: inline-flex; align-items: center; gap: 8px; }
+kbd {
+  display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px;
+  border-radius: 999px; background: var(--panel-2); color: var(--text); font: 700 13px/1 inherit;
+}
+
+/* Fenêtres */
+.dialog {
+  border: 0; border-radius: 18px; background: var(--panel); color: var(--text);
+  padding: 26px 28px; max-width: min(560px, 92vw); width: 100%;
+}
+.dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+.dialog h2 { margin-top: 0; }
+.steps { padding-left: 22px; line-height: 1.6; }
+.steps li { margin-bottom: 6px; }
+.dialog-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+.dialog-actions.vertical { flex-direction: column; align-items: stretch; }
+.dialog-actions.vertical .chip { justify-content: center; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 20;
+  background: #fff; color: #111; padding: 12px 20px; border-radius: 12px; font-size: 15px;
+  max-width: 90vw; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+/* Mode TV : plus grand, lisible de loin */
+body.tv { font-size: 19px; --card-w: 230px; }
+body.tv h1 { font-size: 32px; }
+body.tv .systems { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+body.tv .sys-name { font-size: 28px; }
+body.tv .label { font-size: 16px; }
+body.tv .hints { font-size: 17px; }
