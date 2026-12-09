@@ -135,6 +135,7 @@ async function showSystem(id, focusGameId) {
   $("#system-tip").hidden = !s.tip;
   $("#system-tip").textContent = s.tip || "";
   $("#btn-bios").hidden = !s.bios;
+  $("#btn-demo").hidden = !s.demos;
   if (s.bios) {
     const bios = await db.getBios(s.id);
     $("#btn-bios").textContent = bios ? "BIOS ✓" : "BIOS";
@@ -178,6 +179,25 @@ $("#file-games").addEventListener("change", async (e) => {
   let msg = ok ? `${ok} jeu${ok > 1 ? "x" : ""} ajouté${ok > 1 ? "s" : ""}.` : "Aucun jeu ajouté.";
   if (refused.length) msg += ` Ignoré${refused.length > 1 ? "s" : ""} : ${refused.slice(0, 3).join(", ")}${refused.length > 3 ? "…" : ""} (formats acceptés : ${s.ext.join(" ")})`;
   toast(msg, 5000);
+});
+
+// ---------- Jeux de démo (homebrew libres fournis avec l'app) ----------
+$("#btn-demo").addEventListener("click", async () => {
+  const s = state.system;
+  let ok = 0;
+  for (const demo of s.demos || []) {
+    try {
+      const res = await fetch(demo.path);
+      if (!res.ok) throw new Error(res.status);
+      const blob = await res.blob();
+      await db.addGame(s.id, new File([blob], demo.file));
+      ok++;
+    } catch (err) {
+      console.error(err);
+    }
+  }
+  await showSystem(s.id);
+  toast(ok ? "Jeu de démo ajouté." : "Impossible de charger le jeu de démo.");
 });
 
 // ---------- BIOS ----------

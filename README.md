@@ -30,4 +30,6 @@ Formats conseillés pour la PlayStation et la Saturn : un fichier par jeu (`.chd
 - Jaquettes : [libretro-thumbnails](https://github.com/libretro-thumbnails), trouvées d'après le nom du fichier (noms No-Intro / Redump).
 - Tester en local : `python3 -m http.server 8000` puis http://localhost:8000. Ajouter `?tv=1` pour simuler la TV.
 
-Les jeux ne sont pas fournis : utilisez les copies de vos propres jeux ou des jeux homebrew libres.
+Jeu de démo inclus : NES « Full Game » de Doug Fraker (licence MIT, `homebrew/nes/`), bouton « 🎁 Jeu de démo » dans la console NES.
+
+Les jeux commerciaux ne sont pas fournis : utilisez les copies de vos propres jeux ou des jeux homebrew libres.

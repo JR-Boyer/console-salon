@@ -3,12 +3,14 @@
 // tv        : true si la console est proposée aussi sur la TV ; false = iPad uniquement
 // threads   : le cœur a besoin de SharedArrayBuffer (page isolée)
 // bios      : fichier BIOS facultatif que l'on peut importer
+// demos     : jeux homebrew libres fournis avec l'app, pour tester
 // thumbs    : dossier du projet libretro-thumbnails, pour les jaquettes
 export const SYSTEMS = [
   {
     id: "nes", name: "NES", maker: "Nintendo", year: 1985, color: "#c8102e",
     core: "fceumm", tv: true,
     ext: [".nes", ".zip"],
+    demos: [{ path: "homebrew/nes/full-game-nesdoug.nes", file: "Full Game (nesdoug).nes" }],
     thumbs: "Nintendo - Nintendo Entertainment System",
   },
   {
