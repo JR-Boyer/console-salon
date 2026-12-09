@@ -4,6 +4,7 @@ import * as nav from "./gamepad-nav.js";
 import { openControlsDialog, hasCustom } from "./controls.js";
 import { VERSION } from "./version.js";
 import { importFile } from "./gamefiles.js";
+import { coverFor } from "./covers.js";
 
 const $ = (sel) => document.querySelector(sel);
 const state = { screen: "home", system: null, dialog: null, padKind: null };
@@ -53,21 +54,19 @@ function renderHints() {
 }
 
 // ---------- Jaquettes ----------
-function coverImg(system, game) {
-  const urls = coverUrls(system, game.fileName);
-  const img = document.createElement("img");
-  img.alt = "";
-  img.loading = "lazy";
-  img.referrerPolicy = "no-referrer";
-  let i = 0;
-  img.onerror = () => {
-    i++;
-    if (i < urls.length) img.src = urls[i];
-    else img.remove();
-  };
-  img.onload = () => img.parentElement && img.parentElement.classList.add("has-cover");
-  img.src = urls[0];
-  return img;
+// En attendant (ou à défaut de) jaquette : une couverture dessinée aux couleurs de la console.
+function fillCover(cover, system, game) {
+  coverFor(system, game).then((url) => {
+    if (!url) return;
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.onload = () => cover.classList.add("has-cover");
+    img.onerror = () => img.remove();
+    img.src = url;
+    cover.appendChild(img);
+  });
 }
 
 function gameCard(game) {
@@ -77,9 +76,9 @@ function gameCard(game) {
   b.dataset.nav = "";
   b.dataset.id = game.id;
   b.style.setProperty("--c", system.color);
-  b.innerHTML = `<div class="cover"><span class="ph">${esc(game.name)}</span></div>
-    <div class="label">${game.fav ? '<span class="star">★</span>' : ""}${esc(game.name)}</div>`;
-  b.querySelector(".cover").appendChild(coverImg(system, game));
+  b.innerHTML = `<div class="cover"><div class="ph"><img class="ph-art" src="images/consoles/${system.id}.svg" alt=""><span class="ph-title">${esc(game.name)}</span><span class="ph-sys">${esc(system.name)}</span></div></div>
+    <div class="label">${game.fav ? '<span class="star">★</span>' : ""}${esc(game.name)}<span class="label-sys">${esc(system.name)}</span></div>`;
+  fillCover(b.querySelector(".cover"), system, game);
   b.addEventListener("click", () => play(game));
   b.addEventListener("contextmenu", (e) => {
     e.preventDefault();
@@ -113,14 +112,19 @@ async function showHome(focusId) {
     b.dataset.system = s.id;
     b.style.setProperty("--c", s.color);
     const n = counts[s.id] || 0;
-    b.innerHTML = `<div class="sys-maker">${s.maker} · ${s.year}</div>
-      <div class="sys-name">${s.name}</div>
-      <div class="sys-count">${n === 0 ? "Aucun jeu" : n === 1 ? "1 jeu" : n + " jeux"}</div>
+    b.innerHTML = `<div class="sys-art"><img src="images/consoles/${s.id}.svg" alt=""></div>
+      <div class="sys-info">
+        <div class="sys-maker">${s.maker} · ${s.year}</div>
+        <div class="sys-name">${s.name}</div>
+      </div>
+      <span class="sys-count">${n === 0 ? "Aucun jeu" : n === 1 ? "1 jeu" : n + " jeux"}</span>
       ${s.tv ? "" : '<span class="badge">iPad</span>'}`;
     b.addEventListener("click", () => showSystem(s.id));
     grid.appendChild(b);
   }
 
+  const total = games.filter((g) => visibleSystems().some((s) => s.id === g.system)).length;
+  $("#hero-stats").textContent = `${visibleSystems().length} consoles · ${total === 0 ? "aucun jeu importé pour l'instant" : total === 1 ? "1 jeu dans votre bibliothèque" : total + " jeux dans votre bibliothèque"}`;
   const visible = new Set(visibleSystems().map((s) => s.id));
   const recent = games.filter((g) => g.lastPlayed && visible.has(g.system)).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 8);
   $("#recent-block").hidden = recent.length === 0;
@@ -140,6 +144,10 @@ async function showSystem(id, focusGameId) {
   $("#screen-home").hidden = true;
   $("#screen-system").hidden = false;
   $("#system-name").textContent = s.name;
+  $("#system-maker").textContent = `${s.maker} · ${s.year}${s.tv ? "" : " · iPad uniquement"}`;
+  $("#system-blurb").textContent = s.blurb || "";
+  $("#system-art").src = `images/consoles/${s.id}.svg`;
+  $("#system-banner").style.setProperty("--c", s.color);
   $("#system-tip").hidden = !s.tip;
   $("#system-tip").textContent = s.tip || "";
   $("#btn-bios").hidden = !s.bios;
@@ -153,6 +161,7 @@ async function showSystem(id, focusGameId) {
   grid.innerHTML = "";
   games.forEach((g) => grid.appendChild(gameCard(g)));
   $("#empty").hidden = games.length > 0;
+  $("#games-title").textContent = games.length ? `Vos jeux (${games.length})` : "Vos jeux";
   renderHints();
   const target = (focusGameId && grid.querySelector(`[data-id="${CSS.escape(focusGameId)}"]`)) || grid.firstChild || $("#btn-import");
   target.focus({ preventScroll: true });

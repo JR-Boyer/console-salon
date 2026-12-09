@@ -7,32 +7,32 @@
 // thumbs    : dossier du projet libretro-thumbnails, pour les jaquettes
 export const SYSTEMS = [
   {
-    id: "nes", name: "NES", maker: "Nintendo", year: 1985, color: "#c8102e",
+    id: "nes", blurb: "La console 8 bits qui a relancé le jeu vidéo à la maison : plates-formes, aventure et classiques à deux joueurs.", name: "NES", maker: "Nintendo", year: 1985, color: "#c8102e",
     core: "fceumm", tv: true,
     ext: [".nes", ".fds", ".unf", ".unif"],
     demos: [{ path: "homebrew/nes/full-game-nesdoug.nes", file: "Full Game (nesdoug).nes" }],
     thumbs: "Nintendo - Nintendo Entertainment System",
   },
   {
-    id: "sms", name: "Master System", maker: "Sega", year: 1986, color: "#1f4fa3",
+    id: "sms", blurb: "La 8 bits de Sega, très populaire en Europe, aux couleurs vives et au son net.", name: "Master System", maker: "Sega", year: 1986, color: "#1f4fa3",
     core: "smsplus", tv: true,
     ext: [".sms", ".gg", ".sg"],
     thumbs: "Sega - Master System - Mark III",
   },
   {
-    id: "md", name: "Mega Drive", maker: "Sega", year: 1990, color: "#222222",
+    id: "md", blurb: "La 16 bits de Sega : action rapide, arcade à domicile et grandes séries de plates-formes.", name: "Mega Drive", maker: "Sega", year: 1990, color: "#222222",
     core: "genesis_plus_gx", tv: true,
     ext: [".md", ".gen", ".smd", ".bin", ".68k"],
     thumbs: "Sega - Mega Drive - Genesis",
   },
   {
-    id: "snes", name: "Super Nintendo", maker: "Nintendo", year: 1992, color: "#6b4fa0",
+    id: "snes", blurb: "La 16 bits de Nintendo : jeux de rôle, plates-formes et courses parmi les plus aimés.", name: "Super Nintendo", maker: "Nintendo", year: 1992, color: "#6b4fa0",
     core: "snes9x", tv: true,
     ext: [".sfc", ".smc", ".swc", ".fig", ".bs"],
     thumbs: "Nintendo - Super Nintendo Entertainment System",
   },
   {
-    id: "gb", name: "Game Boy / Color", maker: "Nintendo", year: 1989, color: "#8b9a3c",
+    id: "gb", blurb: "La portable qui a tout changé, en noir et blanc puis en couleur avec la Game Boy Color.", name: "Game Boy / Color", maker: "Nintendo", year: 1989, color: "#8b9a3c",
     core: "gambatte", tv: true,
     ext: [".gb", ".gbc", ".dmg"],
     demos: [{ path: "homebrew/gb/ucity.gbc", file: "uCity (homebrew).gbc" }],
@@ -40,14 +40,14 @@ export const SYSTEMS = [
     thumbsAlt: "Nintendo - Game Boy Color",
   },
   {
-    id: "gba", name: "Game Boy Advance", maker: "Nintendo", year: 2001, color: "#3d3d9e",
+    id: "gba", blurb: "La portable 32 bits de Nintendo, riche en aventures, jeux de rôle et plates-formes.", name: "Game Boy Advance", maker: "Nintendo", year: 2001, color: "#3d3d9e",
     core: "mgba", tv: true,
     ext: [".gba"],
     demos: [{ path: "homebrew/gba/ucity-advance.gba", file: "uCity Advance (homebrew).gba" }],
     thumbs: "Nintendo - Game Boy Advance",
   },
   {
-    id: "psx", name: "PlayStation", maker: "Sony", year: 1995, color: "#5a6170",
+    id: "psx", blurb: "La première PlayStation : jeux en 3D sur CD, musiques de qualité CD et grandes aventures.", name: "PlayStation", maker: "Sony", year: 1995, color: "#5a6170",
     core: "pcsx_rearmed", tv: false,
     ext: [".pbp", ".cue", ".bin", ".img", ".m3u", ".ccd", ".mdf", ".toc", ".cbn"],
     unsupported: {
@@ -59,13 +59,13 @@ export const SYSTEMS = [
     tip: "Un seul fichier par jeu : un .pbp, ou un .zip / .7z contenant le .cue et tous ses .bin. Les .chd et .iso ne sont pas lus.",
   },
   {
-    id: "n64", name: "Nintendo 64", maker: "Nintendo", year: 1997, color: "#0a8a3a",
+    id: "n64", blurb: "La 64 bits de Nintendo et sa manette à stick : les débuts de la 3D chez Nintendo.", name: "Nintendo 64", maker: "Nintendo", year: 1997, color: "#0a8a3a",
     core: "mupen64plus_next", tv: false,
     ext: [".z64", ".n64", ".v64", ".u1", ".ndd"],
     thumbs: "Nintendo - Nintendo 64",
   },
   {
-    id: "saturn", name: "Saturn", maker: "Sega", year: 1995, color: "#2b2b5e",
+    id: "saturn", blurb: "La 32 bits de Sega, reine de l'arcade et des combats en 2D.", name: "Saturn", maker: "Sega", year: 1995, color: "#2b2b5e",
     core: "yabause", tv: false,
     ext: [".chd", ".cue", ".iso", ".ccd", ".mds", ".m3u"],
     thumbs: "Sega - Saturn",
@@ -73,7 +73,7 @@ export const SYSTEMS = [
     tip: "La Saturn est lourde pour un iPad : certains jeux peuvent ralentir.",
   },
   {
-    id: "psp", name: "PSP", maker: "Sony", year: 2005, color: "#111111",
+    id: "psp", blurb: "La portable de Sony : de vrais jeux de salon dans la poche.", name: "PSP", maker: "Sony", year: 2005, color: "#111111",
     core: "ppsspp", tv: false, threads: true,
     ext: [".iso", ".cso", ".pbp", ".elf"],
     thumbs: "Sony - PlayStation Portable",

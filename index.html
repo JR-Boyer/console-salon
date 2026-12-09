@@ -17,7 +17,7 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true">▶</span>
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="#fff" d="M7 9h2V7h2v2h2v2h-2v2H9v-2H7zm9.5 1.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-2 3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM6 4h12a5 5 0 0 1 5 5v4a6 6 0 0 1-10.7 3.7h-.6A6 6 0 0 1 1 13V9a5 5 0 0 1 5-5z"/></svg></span>
       <h1 id="title">Console Salon</h1>
     </div>
     <div class="topbar-actions">
@@ -31,8 +31,20 @@
   <main id="app">
     <!-- Accueil -->
     <section id="screen-home" class="screen">
+      <div class="hero">
+        <div class="hero-text">
+          <p class="eyebrow">Votre salon de jeux rétro</p>
+          <h2 class="hero-title">Choisissez une console,<br>prenez la manette.</h2>
+          <p id="hero-stats" class="hero-sub"></p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <img src="images/consoles/snes.svg" alt="" class="art a1">
+          <img src="images/consoles/md.svg" alt="" class="art a2">
+          <img src="images/consoles/gba.svg" alt="" class="art a3">
+        </div>
+      </div>
       <div id="recent-block" hidden>
-        <h2 class="section-title">Reprendre</h2>
+        <h2 class="section-title">Reprendre la partie</h2>
         <div id="recent" class="row"></div>
       </div>
       <h2 class="section-title">Consoles</h2>
@@ -41,18 +53,25 @@
 
     <!-- Une console -->
     <section id="screen-system" class="screen" hidden>
-      <div class="system-head">
-        <button id="btn-back" class="chip button" data-nav>← Consoles</button>
-        <h2 id="system-name"></h2>
-        <div class="spacer"></div>
-        <button id="btn-import" class="chip button accent" data-nav>＋ Importer des jeux</button>
-        <button id="btn-demo" class="chip button" data-nav hidden>🎁 Jeu de démo</button>
-        <button id="btn-bios" class="chip button" data-nav hidden>BIOS</button>
+      <div id="system-banner" class="banner">
+        <div class="banner-text">
+          <button id="btn-back" class="chip button ghost" data-nav>← Toutes les consoles</button>
+          <p id="system-maker" class="eyebrow"></p>
+          <h2 id="system-name"></h2>
+          <p id="system-blurb" class="banner-blurb"></p>
+          <div class="banner-actions">
+            <button id="btn-import" class="chip button accent" data-nav>＋ Importer des jeux</button>
+            <button id="btn-demo" class="chip button" data-nav hidden>🎁 Jeu de démo</button>
+            <button id="btn-bios" class="chip button" data-nav hidden>BIOS</button>
+          </div>
+        </div>
+        <img id="system-art" class="banner-art" alt="">
       </div>
       <p id="system-tip" class="tip" hidden></p>
+      <h2 id="games-title" class="section-title">Vos jeux</h2>
       <div id="games" class="grid games"></div>
       <div id="empty" class="empty" hidden>
-        <p>Aucun jeu pour cette console.</p>
+        <p>Aucun jeu pour cette console pour l'instant.</p>
         <p class="muted">Touchez « Importer des jeux » et choisissez vos fichiers dans l'app Fichiers, iCloud Drive, OneDrive ou « Sur mon iPad ».</p>
       </div>
     </section>

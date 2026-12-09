@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55555e"/><stop offset="1" stop-color="#22222a"/></linearGradient>
+<radialGradient id="b" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#5a5a66"/><stop offset="1" stop-color="#2a2a33"/></radialGradient></defs>
+<path d="M24 78 Q24 60 44 60 L276 60 Q296 60 296 78 L296 148 Q296 164 280 164 L40 164 Q24 164 24 148 Z" fill="url(#a)"/>
+<circle cx="190" cy="108" r="50" fill="url(#b)" stroke="#6a6a75" stroke-width="2"/><circle cx="190" cy="108" r="36" fill="none" stroke="#3a3a44" stroke-width="2"/>
+<rect x="46" y="80" width="80" height="12" rx="3" fill="#1a1a20"/><circle cx="56" cy="114" r="8" fill="#2f2f38" stroke="#6a6a75"/><circle cx="84" cy="114" r="8" fill="#2f2f38" stroke="#6a6a75"/><circle cx="56" cy="114" r="2.5" fill="#3bd16f"/>
+<rect x="46" y="138" width="30" height="14" rx="3" fill="#15151a"/><rect x="84" y="138" width="30" height="14" rx="3" fill="#15151a"/><text x="190" y="112" font-family="Arial" font-size="9" fill="#9a9aa8" text-anchor="middle" letter-spacing="2">32-BIT</text></svg>
