@@ -290,7 +290,7 @@ async function showTechInfo(emu) {
   let f2 = 0;
   try { f2 = emu.gameManager.getFrameNum(); } catch (e) {}
   emu.togglePlaying();
-  lines.push(`Images par seconde : ${f2 - f1} (compteur ${f2})`);
+  lines.push(`Images par seconde : ${f2 - f1} (compteur ${f2}) · relances automatiques : ${kicks}`);
   lines.push(`Fichier de démarrage : ${emu.fileName}`);
   const plan = current.plan;
   if (plan && plan.skipped) lines.push(`Mode mémoire réduite : ${plan.skipped} pistes de musique non chargées`);
@@ -388,6 +388,28 @@ async function ensureIsolation() {
     return new Promise(() => {});
   }
   return false;
+}
+
+// Sur iPad, la boucle de l'émulateur s'arrête parfois juste après le démarrage (le jeu semble « en pause »).
+// Si l'image n'avance plus alors que le jeu n'est pas en pause, on la relance (pause puis reprise).
+let kicks = 0;
+function startWatchdog(emu) {
+  let last = -1;
+  setInterval(() => {
+    if (emu.paused || menuOpen || window.__overlayOpen || document.hidden) {
+      last = -1;
+      return;
+    }
+    let n;
+    try { n = emu.gameManager.getFrameNum(); } catch (e) { return; }
+    if (n === last) {
+      emu.togglePlaying(true);
+      emu.togglePlaying(true);
+      kicks++;
+      console.log("Boucle de l'émulateur relancée (" + kicks + ")");
+    }
+    last = n;
+  }, 1000);
 }
 
 async function main() {
@@ -496,6 +518,7 @@ async function main() {
       applyToEmulator(emu, game);
       setTimeout(() => applyToEmulator(emu, game), 300);
       $("#pause-btn").hidden = false;
+      startWatchdog(emu);
       const k = padKind();
       const combo = k === "ps" ? "Create + Options" : "View + Menu";
       flashHint(k ? `Menu pause (sauvegarder, touches, quitter) : ${combo}` : "Menu pause : bouton ☰ en haut à gauche");
