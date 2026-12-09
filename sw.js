@@ -2,7 +2,7 @@
 // 1. Garde une copie des fichiers du site pour fonctionner sans Internet après la première visite.
 // 2. Ajoute les en-têtes COOP/COEP à la page de jeu : nécessaires à la PSP (SharedArrayBuffer),
 //    car GitHub Pages ne permet pas de les configurer.
-const CACHE = "console-salon-v16"; // à changer en même temps que js/version.js
+const CACHE = "console-salon-v17"; // à changer en même temps que js/version.js
 const SHELL = [
   "./", "index.html", "play.html", "diagnostic.html", "css/app.css", "manifest.webmanifest",
   "js/app.js", "js/play.js", "js/db.js", "js/systems.js", "js/gamepad-nav.js", "js/controls.js", "js/version.js", "js/unzip.js", "js/gamefiles.js",
@@ -37,7 +37,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // jaquettes, etc. : laissées au navigateur
 
-  const isPlayPage = req.mode === "navigate" && url.pathname.endsWith("/play.html");
+  // Isolation seulement quand la page la demande (?coi=1 : PSP). Ailleurs elle bloquait les jeux sur iPad.
+  const isPlayPage = req.mode === "navigate" && url.pathname.endsWith("/play.html") && url.searchParams.get("coi") === "1";
 
   e.respondWith(
     (async () => {

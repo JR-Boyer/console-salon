@@ -390,6 +390,13 @@ async function ensureIsolation() {
   // Le service worker ajoute les en-têtes nécessaires ; s'il ne contrôlait pas encore la page, on recharge une fois.
   if (window.crossOriginIsolated) return true;
   if (!("serviceWorker" in navigator)) return false;
+  if (params.get("coi") !== "1") {
+    // Le service worker n'isole la page que si l'adresse le demande
+    const u = new URL(location.href);
+    u.searchParams.set("coi", "1");
+    location.replace(u.href);
+    return new Promise(() => {});
+  }
   await navigator.serviceWorker.register("sw.js");
   await navigator.serviceWorker.ready;
   if (!sessionStorage.getItem("coiReload")) {
