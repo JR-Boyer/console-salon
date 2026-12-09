@@ -45,7 +45,7 @@ h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
   color: var(--muted); font-size: 15px; border: 2px solid transparent;
 }
 .chip.ok { color: #7be495; }
-.chip.button { color: var(--text); cursor: pointer; }
+.chip.button { color: var(--text); cursor: pointer; text-decoration: none; }
 .chip.accent { background: var(--accent); color: #fff; }
 .chip.danger { background: transparent; border-color: var(--danger); color: #ff8b98; }
 
@@ -84,12 +84,12 @@ main { padding: 0 28px; }
 
 .card.game { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
 .cover {
-  position: relative; aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden;
+  position: relative; height: 0; padding-top: 133.33%; overflow: hidden; /* format 3/4, compatible vieux navigateurs */
   background: var(--c);
   background: linear-gradient(160deg, var(--c), color-mix(in srgb, var(--c) 35%, #000));
 }
-.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cover .ph { padding: 14px; font-weight: 700; font-size: 17px; text-align: center; line-height: 1.25; }
+.cover img { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.cover .ph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; padding: 14px; font-weight: 700; font-size: 17px; text-align: center; line-height: 1.25; }
 .cover.has-cover .ph { visibility: hidden; }
 .label { padding: 10px 12px; font-size: 14px; line-height: 1.3; min-height: 2.6em; color: var(--muted); }
 .card.game:focus .label { color: var(--text); }

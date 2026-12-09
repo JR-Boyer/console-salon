@@ -15,6 +15,7 @@ function applyTvMode() {
   $("#btn-tvmode").textContent = `Mode TV : ${tvMode() ? "oui" : "non"}`;
   $("#btn-tvmode").hidden = isSamsungTV();
   $("#btn-airplay").hidden = isSamsungTV();
+  $("#btn-diag").hidden = !isSamsungTV();
 }
 function setTvMode(on) {
   localStorage.setItem("tvMode", on ? "1" : "0");

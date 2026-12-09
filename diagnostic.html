@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Console Salon – Diagnostic</title>
+  <style>
+    body { margin: 0; padding: 30px 50px; background: #0d0f14; color: #eef0f5; font-family: sans-serif; font-size: 24px; }
+    h1 { margin: 0 0 6px; font-size: 38px; }
+    .sub { color: #9aa1b2; margin: 0 0 24px; }
+    .grid { display: -webkit-box; display: flex; flex-wrap: wrap; }
+    .item { width: 46%; margin: 0 2% 14px 0; padding: 14px 18px; background: #171a22; border-radius: 12px; box-sizing: border-box; }
+    .ok { color: #7be495; } .ko { color: #ff8b98; } .warn { color: #ffd23f; }
+    .label { color: #9aa1b2; font-size: 18px; }
+    #pad, #keys { font-size: 22px; min-height: 30px; }
+    #code { font-size: 30px; letter-spacing: 2px; background: #3d8bff; color: #fff; padding: 14px 20px; border-radius: 12px; display: inline-block; margin: 10px 0 20px; }
+    a { color: #3d8bff; }
+  </style>
+</head>
+<body>
+  <h1>Diagnostic Console Salon</h1>
+  <p class="sub">Connectez la manette, appuyez sur quelques boutons, puis prenez une photo de cet écran.</p>
+  <div>Code : <span id="code">…</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="item" style="width:94%"><div class="label">Manette (appuyez sur des boutons, bougez les sticks)</div><div id="pad">Aucune manette détectée pour l'instant</div></div>
+  <div class="item" style="width:94%"><div class="label">Télécommande (appuyez sur les flèches, OK, Retour)</div><div id="keys">—</div></div>
+  <p><a href="index.html">← Retour à Console Salon</a></p>
+
+  <script>
+  // Écrit en JavaScript ancien, pour fonctionner sur les vieux navigateurs de TV.
+  var results = [];
+  function add(code, label, ok, detail) {
+    results.push({ code: code, ok: ok });
+    var d = document.createElement("div");
+    d.className = "item";
+    d.innerHTML = '<div class="label">' + label + '</div><div class="' + (ok === true ? "ok" : ok === false ? "ko" : "warn") + '">' +
+      (ok === true ? "✔ " : ok === false ? "✘ " : "• ") + detail + "</div>";
+    document.getElementById("grid").appendChild(d);
+  }
+  function updateCode() {
+    var s = "";
+    for (var i = 0; i < results.length; i++) s += results[i].code + (results[i].ok === true ? "1" : results[i].ok === false ? "0" : "?") + " ";
+    document.getElementById("code").textContent = s;
+  }
+
+  var ua = navigator.userAgent;
+  var chrome = (ua.match(/Chrome\/(\d+)/) || [])[1];
+  var tizen = (ua.match(/Tizen (\d+(\.\d+)?)/) || [])[1];
+  add("N", "Navigateur", chrome ? Number(chrome) >= 76 : null, (tizen ? "Tizen " + tizen + " · " : "") + (chrome ? "moteur Chromium " + chrome : ua.slice(0, 80)));
+  add("W", "WebAssembly (émulateurs)", typeof WebAssembly === "object", typeof WebAssembly === "object" ? "disponible" : "absent : les émulateurs ne peuvent pas tourner");
+  var c = document.createElement("canvas");
+  var gl2 = null, gl = null;
+  try { gl2 = c.getContext("webgl2"); } catch (e) {}
+  try { gl = c.getContext("webgl") || c.getContext("experimental-webgl"); } catch (e) {}
+  add("G", "Graphismes WebGL", gl2 ? true : gl ? null : false, gl2 ? "WebGL 2" : gl ? "WebGL 1 seulement (mode compatible)" : "absent");
+  add("D", "Stockage des jeux (IndexedDB)", !!window.indexedDB, window.indexedDB ? "disponible" : "absent");
+  add("S", "Adresse sécurisée", !!window.isSecureContext, window.isSecureContext ? "oui (https)" : "non");
+  add("P", "Manettes (Gamepad API)", typeof navigator.getGamepads === "function", typeof navigator.getGamepads === "function" ? "disponible" : "absente : la manette ne marchera pas dans le navigateur");
+  add("A", "Audio (Web Audio)", !!(window.AudioContext || window.webkitAudioContext), (window.AudioContext || window.webkitAudioContext) ? "disponible" : "absent");
+  add("F", "Choix de fichiers", null, "à tester : bouton « Importer » d'une console");
+  add("E", "Écran", null, screen.width + " × " + screen.height + " (fenêtre " + window.innerWidth + " × " + window.innerHeight + ")");
+
+  // Petit test de vitesse du processeur
+  setTimeout(function () {
+    var t = Date.now(), x = 0;
+    for (var i = 0; i < 20000000; i++) { x = (x + i * 7) % 1000003; }
+    var ms = Date.now() - t;
+    add("V", "Vitesse (plus bas = mieux)", ms < 250 ? true : ms < 700 ? null : false, ms + " ms" + (ms < 250 ? " : rapide" : ms < 700 ? " : moyen" : " : lent"));
+    updateCode();
+  }, 300);
+  updateCode();
+
+  // Manette en direct
+  var seen = false;
+  function poll() {
+    var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    var txt = "";
+    for (var i = 0; i < pads.length; i++) {
+      var p = pads[i];
+      if (!p) continue;
+      var pressed = [];
+      for (var b = 0; b < p.buttons.length; b++) if (p.buttons[b] && p.buttons[b].pressed) pressed.push(b);
+      var axes = [];
+      for (var a = 0; a < p.axes.length; a++) axes.push(p.axes[a].toFixed(1));
+      txt += '<span class="ok">✔ ' + p.id + "</span><br>mapping « " + (p.mapping || "aucun") + " » · boutons enfoncés : [" + pressed.join(", ") + "] · sticks : [" + axes.join(", ") + "]<br>";
+      if (!seen) { seen = true; add("M", "Manette reçue par le navigateur", true, p.id.slice(0, 40)); updateCode(); }
+    }
+    if (txt) document.getElementById("pad").innerHTML = txt;
+    requestAnimationFrame(poll);
+  }
+  if (navigator.getGamepads) requestAnimationFrame(poll);
+
+  // Télécommande Samsung : on demande les touches supplémentaires si l'API Tizen existe
+  try { if (window.tizen && tizen.tvinputdevice) tizen.tvinputdevice.registerKey("ColorF0Red"); } catch (e) {}
+  var keys = [];
+  window.addEventListener("keydown", function (e) {
+    keys.unshift((e.key || "?") + " (" + e.keyCode + ")");
+    keys = keys.slice(0, 8);
+    document.getElementById("keys").textContent = keys.join(" · ");
+  });
+  </script>
+</body>
+</html>

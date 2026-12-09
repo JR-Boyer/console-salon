@@ -62,7 +62,7 @@ function injectStyle() {
   styled = true;
   const css = document.createElement("style");
   css.textContent = `
-  .cs-overlay{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.72);display:grid;place-items:center;
+  .cs-overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;background:rgba(0,0,0,.72);display:grid;place-items:center;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#eef0f5}
   .cs-box{background:#171a22;border-radius:18px;padding:22px 24px;width:min(560px,94vw);max-height:90vh;overflow:auto}
   .cs-box h2{margin:0 0 4px;font-size:22px}.cs-sub{color:#9aa1b2;margin:0 0 14px;font-size:14px}
