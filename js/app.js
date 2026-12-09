@@ -304,6 +304,11 @@ $("#dlg-game [data-act=play]").addEventListener("click", () => {
   closeDialog();
   play(dialogGame);
 });
+$("#dlg-game [data-act=play10]").addEventListener("click", () => {
+  closeDialog();
+  sessionStorage.setItem("returnTo", JSON.stringify({ system: dialogGame.system, game: dialogGame.id, screen: state.screen }));
+  location.href = `play10.html?id=${encodeURIComponent(dialogGame.id)}`;
+});
 $("#dlg-game [data-act=controls]").addEventListener("click", async () => {
   const g = dialogGame;
   closeDialog();
