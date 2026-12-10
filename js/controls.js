@@ -64,7 +64,7 @@ function injectStyle() {
   css.textContent = `
   .cs-overlay{position:fixed;top:0;right:0;bottom:0;left:0;z-index:100000;background:rgba(0,0,0,.72);display:grid;place-items:center;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#eef0f5}
-  .cs-box{background:#171a22;border-radius:18px;padding:22px 24px;width:min(560px,94vw);max-height:90vh;overflow:auto}
+  .cs-box{background:#171a22;border-radius:18px;padding:22px 24px;width:560px;max-width:94vw;width:min(560px,94vw);max-height:90vh;overflow:auto}
   .cs-box h2{margin:0 0 4px;font-size:22px}.cs-sub{color:#9aa1b2;margin:0 0 14px;font-size:14px}
   .cs-row,.cs-btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;
     padding:12px 16px;border-radius:12px;border:2px solid transparent;background:#20242f;color:inherit;font:inherit;font-size:16px;text-align:left}
@@ -74,7 +74,7 @@ function injectStyle() {
   .cs-row:focus,.cs-btn:focus{outline:4px solid #ffd23f;outline-offset:2px}
   .cs-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
   .cs-actions .cs-btn{margin:0}.cs-note{color:#9aa1b2;font-size:13px;margin-top:10px}
-  .cs-sub{white-space:pre-wrap;word-break:break-word}.cs-box.wide{width:min(900px,96vw);max-height:94vh;overflow:auto}.cs-box.wide .cs-sub{font:13px/1.35 ui-monospace,Menlo,monospace;color:#c9cede}`;
+  .cs-sub{white-space:pre-wrap;word-break:break-word}.cs-box.wide{width:900px;max-width:96vw;width:min(900px,96vw);max-height:94vh;overflow:auto}.cs-box.wide .cs-sub{font:13px/1.35 ui-monospace,Menlo,monospace;color:#c9cede}`;
   document.head.appendChild(css);
 }
 
